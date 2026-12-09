@@ -1,6 +1,6 @@
 "use server";
 
-import { and, desc, eq, sum } from "drizzle-orm";
+import { and, eq, sum } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
@@ -13,19 +13,19 @@ const amountSchema = z
   .trim()
   .regex(/^\d+(?:\.\d{1,2})?$/, "Enter an amount with up to 2 decimal places.")
   .transform(Number)
-  .pipe(z.number().finite().min(0).max(1_000_000_000));
+  .pipe(z.number().finite().min(0).max(9_999_999_999.99));
 const rateSchema = z
   .string()
   .trim()
   .regex(/^\d+(?:\.\d{1,4})?$/, "Enter a rate with up to 4 decimal places.")
   .transform(Number)
-  .pipe(z.number().finite().min(0).max(1_000_000_000));
+  .pipe(z.number().finite().min(0).max(99_999_999.9999));
 const readingSchema = z
   .string()
   .trim()
   .regex(/^\d+(?:\.\d{1,3})?$/, "Enter a reading with up to 3 decimal places.")
   .transform(Number)
-  .pipe(z.number().finite().min(0).max(1_000_000_000));
+  .pipe(z.number().finite().min(0).max(9_999_999_999.999));
 const periodSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 
 function formValues(formData: FormData) {
@@ -35,6 +35,14 @@ function formValues(formData: FormData) {
 function getDueDate(period: string) {
   const [year, month] = period.split("-").map(Number);
   return new Date(Date.UTC(year, month, 10)).toISOString().slice(0, 10);
+}
+
+function validateChargeAmount(amount: number) {
+  if (amount > 9_999_999_999.99) {
+    throw new Error(
+      "The calculated utility charge exceeds the supported billing amount.",
+    );
+  }
 }
 
 function revalidateDashboard() {
@@ -61,7 +69,6 @@ export async function createRoom(formData: FormData) {
   });
   revalidateDashboard();
 }
-
 export async function createTenant(formData: FormData) {
   await requireAdmin();
   const values = z
@@ -210,6 +217,9 @@ export async function createUtilityCharge(formData: FormData) {
     values.data.currentReading,
     values.data.rate,
   );
+  if (calculation.status === "posted") {
+    validateChargeAmount(calculation.amount);
+  }
   const isReview = calculation.status === "needs_review";
 
   await db.insert(charges).values({
@@ -274,6 +284,7 @@ export async function resolveMeterReview(formData: FormData) {
   if (calculation.status === "needs_review") {
     throw new Error("The corrected current reading must not be below the previous reading.");
   }
+  validateChargeAmount(calculation.amount);
 
   await db
     .update(charges)
@@ -334,25 +345,4 @@ export async function recordPayment(formData: FormData) {
     note: values.data.note || null,
   });
   revalidateDashboard();
-}
-
-export async function getLatestMeterReading(
-  roomId: string,
-  utility: "water" | "electric",
-) {
-  await requireAdmin();
-  const db = getDatabase();
-  const [latest] = await db
-    .select({ reading: charges.currentReading })
-    .from(charges)
-    .where(
-      and(
-        eq(charges.roomId, roomId),
-        eq(charges.type, utility),
-        eq(charges.status, "posted"),
-      ),
-    )
-    .orderBy(desc(charges.period))
-    .limit(1);
-  return latest?.reading ?? "0";
 }

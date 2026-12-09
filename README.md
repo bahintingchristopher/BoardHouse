@@ -4,40 +4,49 @@ A single-admin dashboard for boarding houses and small rental properties. It
 tracks room availability, tenants, rent charges, utility meter readings,
 payments, and outstanding balances.
 
+The initial release is scoped to one property per admin account.
+
 ## Stack
 
 - Next.js App Router, TypeScript, and Tailwind CSS
-- Clerk for admin authentication
+- Better Auth for email/password admin authentication
 - Neon Postgres with Drizzle ORM
 - Vercel for deployment
 
 ## Local setup
 
 1. Create a Neon project and copy its connection string.
-2. Create a Clerk application. Use its publishable key and secret key. Keep
-   sign-up restricted to the property admin.
-3. Copy `.env.example` to `.env.local` and fill in:
+2. Copy `.env.example` to `.env.local` and fill in:
    - `DATABASE_URL`
-   - `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`
-   - `CLERK_SECRET_KEY`
-   - `ADMIN_USER_ID` with the Clerk user ID of the admin
+   - `BETTER_AUTH_SECRET` with a random secret (generate one with
+     `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`)
+   - `BETTER_AUTH_URL` (use `http://localhost:3000` locally)
+   - `ADMIN_EMAIL` with the email address that will own this property
+   - `ADMIN_SETUP_TOKEN` with a separate random one-time secret. Generate both
+     secrets by running the random-secret command above twice.
    - `NEXT_PUBLIC_CURRENCY_CODE` if the default `PHP` currency is not right
-4. Install dependencies and create the database tables:
+3. Install dependencies and create the database tables:
 
    ```bash
    npm install
    npm run db:push
    ```
 
-5. Start the app:
+4. Start the app:
 
    ```bash
    npm run dev
    ```
 
+5. Open `/setup-account` to create the admin account. Enter the configured
+   admin email and one-time setup token. The app blocks public sign-up and
+   accepts only this first admin account.
+6. After account creation, remove `ADMIN_SETUP_TOKEN` from `.env.local` and
+   Vercel. Sign in at `/sign-in`.
+
 The app shows a setup checklist until the required environment variables are
-present. Never commit `.env.local` or copy production secrets into source
-control.
+present. Keep `BETTER_AUTH_SECRET` and `ADMIN_EMAIL` configured after setup.
+Never commit `.env.local` or copy production secrets into source control.
 
 ## Included MVP flows
 
@@ -51,11 +60,14 @@ control.
 - Review due, overdue, paid, and partially paid ledger entries.
 
 Meter readings and rates are stored with their resulting charge so later rate
-changes do not alter historical bills. A room can have one charge per utility
+changes do not alter historical bills. A tenant can have one charge per utility
 per month. The app does not yet send email or SMS reminders.
 
 ## Deployment
 
-Deploy the project to Vercel and add the same environment variables in the
-project settings. Connect the production Neon database, then run `npm run
-db:push` against that database before opening the app.
+Deploy the project to Vercel and add `DATABASE_URL`, `BETTER_AUTH_SECRET`,
+`BETTER_AUTH_URL`, and `ADMIN_EMAIL` in the project settings. Set
+`BETTER_AUTH_URL` to the deployed URL. For first-time account creation, also
+set `ADMIN_SETUP_TOKEN`, create the account at `/setup-account`, then remove
+that token from Vercel. Connect the production Neon database, then run
+`npm run db:push` against that database before opening the app.

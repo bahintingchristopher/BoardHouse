@@ -10,7 +10,8 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 
-export const utilityType = pgEnum("utility_type", ["water", "electric"]);
+export * from "./auth-schema";
+
 export const chargeType = pgEnum("charge_type", ["rent", "water", "electric"]);
 export const chargeStatus = pgEnum("charge_status", [
   "posted",

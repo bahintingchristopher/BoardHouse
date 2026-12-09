@@ -188,7 +188,7 @@ export function UtilityForm({
           Save {utility === "water" ? "water" : "electricity"} reading
         </button>
         <span className="muted text-xs">
-          One reading per utility, room, and month.
+          One reading per tenant, utility, and month.
         </span>
       </div>
     </form>
