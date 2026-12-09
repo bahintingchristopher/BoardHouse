@@ -46,7 +46,9 @@ function validateChargeAmount(amount: number) {
 }
 
 function revalidateDashboard() {
-  revalidatePath("/");
+  for (const path of ["/", "/rooms", "/tenants", "/utilities", "/ledger"]) {
+    revalidatePath(path);
+  }
 }
 
 export async function createRoom(formData: FormData) {

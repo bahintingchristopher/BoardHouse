@@ -50,6 +50,8 @@ Never commit `.env.local` or copy production secrets into source control.
 
 ## Included MVP flows
 
+- Workspace areas have separate routes: `/` (Overview), `/rooms`, `/tenants`,
+  `/utilities`, and `/ledger`.
 - Add rooms with monthly rent and see whether each is occupied or available.
 - Add tenants, assign a room, or mark a tenant as moved out.
 - Create monthly rent charges and record partial or full payments.

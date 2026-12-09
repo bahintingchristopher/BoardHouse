@@ -12,6 +12,7 @@ import {
   Wallet,
   Zap,
 } from "lucide-react";
+import Link from "next/link";
 import {
   createRentCharge,
   createRoom,
@@ -26,6 +27,43 @@ import { getDashboardData } from "@/lib/dashboard-data";
 
 type DashboardData = Awaited<ReturnType<typeof getDashboardData>>;
 type Charge = DashboardData["charges"][number];
+export type DashboardPage = "overview" | "rooms" | "tenants" | "utilities" | "ledger";
+
+const pageInfo: Record<
+  DashboardPage,
+  { label: string; eyebrow: string; heading: string; description: string }
+> = {
+  overview: {
+    label: "Overview",
+    eyebrow: "PROPERTY OVERVIEW",
+    heading: "Good morning",
+    description: "Here's what's happening with your rooms and payments.",
+  },
+  rooms: {
+    label: "Rooms",
+    eyebrow: "ROOM MANAGEMENT",
+    heading: "Rooms",
+    description: "Manage room availability, occupancy, and monthly rent.",
+  },
+  tenants: {
+    label: "Tenants",
+    eyebrow: "TENANT MANAGEMENT",
+    heading: "Tenants",
+    description: "Manage tenant records and their room assignments.",
+  },
+  utilities: {
+    label: "Utilities",
+    eyebrow: "UTILITY BILLING",
+    heading: "Utilities",
+    description: "Calculate water and electricity charges from meter readings.",
+  },
+  ledger: {
+    label: "Rent & ledger",
+    eyebrow: "BILLING",
+    heading: "Rent & payment ledger",
+    description: "Review monthly charges, payments, and outstanding balances.",
+  },
+};
 
 function formatMoney(value: number) {
   const currency = process.env.NEXT_PUBLIC_CURRENCY_CODE || "PHP";
@@ -191,7 +229,14 @@ function MeterReview({ charge }: { charge: Charge }) {
   );
 }
 
-export function Dashboard({ data }: { data: DashboardData }) {
+export function Dashboard({
+  data,
+  page,
+}: {
+  data: DashboardData;
+  page: DashboardPage;
+}) {
+  const activePage = pageInfo[page];
   const dateToday = new Date().toISOString().slice(0, 10);
   const currentMonth = dateToday.slice(0, 7);
   const nextMonthDueDate = new Date(
@@ -216,49 +261,45 @@ export function Dashboard({ data }: { data: DashboardData }) {
   return (
     <div className="app-layout">
       <aside className="sidebar">
-        <a className="brand" href="#overview">
+        <Link className="brand" href="/">
           <span className="brand-mark">S</span>
           <span className="brand-name">
             StayLedger
             <span className="brand-subtitle">Property manager</span>
           </span>
-        </a>
+        </Link>
         <p className="nav-label">Workspace</p>
         <nav className="nav-list" aria-label="Main navigation">
-          <a className="nav-link active" href="#overview">
-            <Building2 size={17} /> Overview
-          </a>
-          <a className="nav-link" href="#rooms">
-            <DoorOpen size={17} /> Rooms
-          </a>
-          <a className="nav-link" href="#tenants">
-            <Users size={17} /> Tenants
-          </a>
-          <a className="nav-link" href="#billing">
-            <Gauge size={17} /> Utilities
-          </a>
-          <a className="nav-link" href="#ledger">
-            <BookOpenCheck size={17} /> Rent & ledger
-          </a>
+          {(
+            [
+              { page: "overview", href: "/", label: "Overview", Icon: Building2 },
+              { page: "rooms", href: "/rooms", label: "Rooms", Icon: DoorOpen },
+              { page: "tenants", href: "/tenants", label: "Tenants", Icon: Users },
+              { page: "utilities", href: "/utilities", label: "Utilities", Icon: Gauge },
+              { page: "ledger", href: "/ledger", label: "Rent & ledger", Icon: BookOpenCheck },
+            ] as const
+          ).map(({ page: navPage, href, label, Icon }) => (
+            <Link
+              aria-current={page === navPage ? "page" : undefined}
+              className={`nav-link${page === navPage ? " active" : ""}`}
+              href={href}
+              key={navPage}
+            >
+              <Icon size={17} /> {label}
+            </Link>
+          ))}
         </nav>
         <div className="sidebar-bottom">
           <div className="sidebar-tip">
             <strong>Keep bills clear</strong>
             Record meter readings each month to calculate tenant utility charges.
           </div>
-          <div className="sidebar-account">
-            <AccountMenu />
-            <div>
-              <div className="account-label">Admin account</div>
-              <div className="account-caption">Property manager</div>
-            </div>
-          </div>
         </div>
       </aside>
 
       <main className="main-area">
         <header className="topbar">
-          <div className="breadcrumb">Workspace / Overview</div>
+          <div className="breadcrumb">Workspace / {activePage.label}</div>
           <div className="topbar-right">
             <span className="today-label">
               <CalendarDays className="mr-2 inline" size={14} />
@@ -269,66 +310,71 @@ export function Dashboard({ data }: { data: DashboardData }) {
                 year: "numeric",
               }).format(new Date())}
             </span>
+            <AccountMenu />
           </div>
         </header>
 
-        <div className="page-content" id="overview">
+        <div className="page-content">
           <div className="page-heading">
             <div>
-              <p className="eyebrow">PROPERTY OVERVIEW</p>
-              <h1>Good morning</h1>
-              <p className="muted">
-                Here&apos;s what&apos;s happening with your rooms and payments.
-              </p>
+              <p className="eyebrow">{activePage.eyebrow}</p>
+              <h1>{activePage.heading}</h1>
+              <p className="muted">{activePage.description}</p>
             </div>
-            <a className="button" href="#ledger">
-              <Plus size={16} /> Add a rent charge
-            </a>
+            {page === "overview" && (
+              <Link className="button" href="/ledger">
+                <Plus size={16} /> Add a rent charge
+              </Link>
+            )}
           </div>
 
-          <div className="stats-grid">
-            <StatCard
-              title="Room occupancy"
-              value={`${data.stats.occupiedCount} / ${data.stats.roomCount}`}
-              foot={`${occupancy}% occupied`}
-              icon={<Building2 size={16} />}
-            />
-            <StatCard
-              title="Outstanding balance"
-              value={formatMoney(data.stats.openBalance)}
-              foot="Across unpaid charges"
-              icon={<Wallet size={16} />}
-            />
-            <StatCard
-              title="Due this month"
-              value={formatMoney(data.stats.dueThisMonth)}
-              foot="Open charges due this month"
-              icon={<CircleDollarSign size={16} />}
-            />
-            <StatCard
-              title="Meter reviews"
-              value={String(data.stats.reviewCount)}
-              foot={
-                data.stats.reviewCount
-                  ? "Readings waiting for review"
-                  : "No meter issues to review"
-              }
-              icon={<Gauge size={16} />}
-            />
-          </div>
+          {page === "overview" && (
+            <div className="stats-grid">
+              <StatCard
+                title="Room occupancy"
+                value={`${data.stats.occupiedCount} / ${data.stats.roomCount}`}
+                foot={`${occupancy}% occupied`}
+                icon={<Building2 size={16} />}
+              />
+              <StatCard
+                title="Outstanding balance"
+                value={formatMoney(data.stats.openBalance)}
+                foot="Across unpaid charges"
+                icon={<Wallet size={16} />}
+              />
+              <StatCard
+                title="Due this month"
+                value={formatMoney(data.stats.dueThisMonth)}
+                foot="Open charges due this month"
+                icon={<CircleDollarSign size={16} />}
+              />
+              <StatCard
+                title="Meter reviews"
+                value={String(data.stats.reviewCount)}
+                foot={
+                  data.stats.reviewCount
+                    ? "Readings waiting for review"
+                    : "No meter issues to review"
+                }
+                icon={<Gauge size={16} />}
+              />
+            </div>
+          )}
 
-          <div className="content-grid">
-            <section className="panel section-anchor" id="rooms">
+          {(page === "overview" || page === "rooms") && (
+            <div className="content-grid">
+              {page === "rooms" && (
+                <section className="panel" style={{ gridColumn: "1 / -1" }}>
               <div className="panel-header">
                 <div>
-                  <h2>Rooms</h2>
+                  <h2>Room availability</h2>
                   <p className="panel-subtitle">
                     Availability and current occupancy
                   </p>
                 </div>
-                <a className="panel-link" href="#tenants">
+                <Link className="panel-link" href="/tenants">
                   Manage tenants <ArrowUpRight size={13} className="inline" />
-                </a>
+                </Link>
               </div>
               {data.rooms.length === 0 ? (
                 <div className="empty-state">No rooms added yet.</div>
@@ -406,9 +452,11 @@ export function Dashboard({ data }: { data: DashboardData }) {
                   </button>
                 </form>
               </details>
-            </section>
+                </section>
+              )}
 
-            <section className="panel">
+              {page === "overview" && (
+                <section className="panel">
               <div className="panel-header">
                 <div>
                   <h2>At a glance</h2>
@@ -431,21 +479,43 @@ export function Dashboard({ data }: { data: DashboardData }) {
                 <strong>{currentCharges.length}</strong>
               </div>
               <div className="sidebar-tip mt-3">
-                Use the ledger below to generate rent charges and record partial
-                or full payments.
+                Open the ledger page to generate rent charges and record
+                partial or full payments.
               </div>
-            </section>
-          </div>
-
-          <section className="section-anchor" id="tenants">
-            <div className="section-heading">
-              <div>
-                <h2>Tenants</h2>
-                <p className="muted">
-                  Tenant records and their room assignments
-                </p>
-              </div>
+                </section>
+              )}
+              {page === "overview" && (
+                <section className="panel">
+                  <div className="panel-header">
+                    <div>
+                      <h2>Quick links</h2>
+                      <p className="panel-subtitle">Go to a workspace area</p>
+                    </div>
+                    <span className="stat-icon">
+                      <ArrowUpRight size={16} />
+                    </span>
+                  </div>
+                  <div className="form-actions">
+                    <Link className="button secondary small" href="/rooms">
+                      Manage rooms
+                    </Link>
+                    <Link className="button secondary small" href="/tenants">
+                      Manage tenants
+                    </Link>
+                    <Link className="button secondary small" href="/utilities">
+                      Record utilities
+                    </Link>
+                    <Link className="button secondary small" href="/ledger">
+                      View ledger
+                    </Link>
+                  </div>
+                </section>
+              )}
             </div>
+          )}
+
+          {page === "tenants" && (
+            <section>
             <div className="content-grid">
               <div className="panel">
                 <div className="panel-header">
@@ -584,18 +654,11 @@ export function Dashboard({ data }: { data: DashboardData }) {
                 </form>
               </div>
             </div>
-          </section>
+            </section>
+          )}
 
-          <section className="section-anchor" id="billing">
-            <div className="section-heading">
-              <div>
-                <h2>Utility billing</h2>
-                <p className="muted">
-                  Calculate per-room water and electricity charges from meter
-                  readings
-                </p>
-              </div>
-            </div>
+          {page === "utilities" && (
+            <section>
             <div className="content-grid">
               <div className="panel">
                 <div className="panel-header">
@@ -648,17 +711,11 @@ export function Dashboard({ data }: { data: DashboardData }) {
                 )}
               </div>
             </div>
-          </section>
+            </section>
+          )}
 
-          <section className="section-anchor" id="ledger">
-            <div className="section-heading">
-              <div>
-                <h2>Rent & payment ledger</h2>
-                <p className="muted">
-                  Monthly rent charges, utility bills, and payment status
-                </p>
-              </div>
-            </div>
+          {page === "ledger" && (
+            <section>
             <div className="panel">
               <div className="panel-header">
                 <div>
@@ -736,7 +793,8 @@ export function Dashboard({ data }: { data: DashboardData }) {
                 </form>
               </details>
             </div>
-          </section>
+            </section>
+          )}
         </div>
       </main>
     </div>
