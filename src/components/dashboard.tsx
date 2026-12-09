@@ -109,7 +109,7 @@ function ChargeItem({ charge, today }: { charge: Charge; today: string }) {
   const isUtility = charge.type === "water" || charge.type === "electric";
   const unit = charge.type === "water" ? "m³" : "kWh";
   return (
-    <div className="ledger-item">
+    <div className="ledger-item" data-record-key={charge.id}>
       <div>
         <div className="ledger-title">{charge.description}</div>
         <div className="ledger-subtitle">
@@ -274,7 +274,7 @@ function ChargeItem({ charge, today }: { charge: Charge; today: string }) {
                 />
               </div>
               <button className="button small" type="submit">
-                Save payment
+                Save Payment
               </button>
             </ActionForm>
           </details>
@@ -308,7 +308,7 @@ function ChargeItem({ charge, today }: { charge: Charge; today: string }) {
                 />
               </div>
               <button className="button small" type="submit">
-                Save payment
+                Save Payment
               </button>
             </ActionForm>
           </details>
@@ -329,7 +329,7 @@ function MeterReview({ charge }: { charge: Charge }) {
 
   const unit = charge.type === "water" ? "m³" : "kWh";
   return (
-    <div className="review-card">
+    <div className="review-card" data-record-key={charge.id}>
       <span className="status-pill needs_review">Needs review</span>
       <h3>{charge.description}</h3>
       <p>
@@ -581,7 +581,11 @@ export function Dashboard({
               ) : (
                 <div className="room-list">
                   {data.rooms.map((room) => (
-                    <div className="room-card" key={room.id}>
+                    <div
+                      className="room-card"
+                      data-record-key={room.id}
+                      key={room.id}
+                    >
                       <div className="room-row">
                         <div>
                           <div className="room-name">{room.name}</div>
@@ -774,7 +778,11 @@ export function Dashboard({
                 ) : (
                   <div className="tenant-list">
                     {data.tenants.map((tenant) => (
-                      <div className="tenant-row" key={tenant.id}>
+                      <div
+                        className="tenant-row"
+                        data-record-key={tenant.id}
+                        key={tenant.id}
+                      >
                         <div className="tenant-info">
                           <span className="mini-avatar">
                             {initials(tenant.name)}
@@ -1025,7 +1033,11 @@ export function Dashboard({
                 </div>
                 <div className="tenant-list">
                   {data.archivedTenants.map((tenant) => (
-                    <div className="tenant-row" key={tenant.id}>
+                    <div
+                      className="tenant-row"
+                      data-record-key={tenant.id}
+                      key={tenant.id}
+                    >
                       <div className="tenant-info">
                         <span className="mini-avatar">
                           {initials(tenant.name)}

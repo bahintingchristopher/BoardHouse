@@ -3,6 +3,7 @@
 import {
   useActionState,
   useEffect,
+  useRef,
   useState,
   type FormHTMLAttributes,
   type ReactNode,
@@ -23,9 +24,36 @@ export function ActionForm({
   children,
   ...formProps
 }: ActionFormProps) {
+  const formRef = useRef<HTMLFormElement>(null);
   const [, formAction, isPending] = useActionState(
     async (previousState: ActionState, formData: FormData) => {
       const result = await action(previousState, formData);
+      if (result.status === "success") {
+        const submittedForm = formRef.current;
+        const details = submittedForm?.closest("details");
+        const record = submittedForm?.closest<HTMLElement>(
+          "[data-record-key]",
+        );
+        const recordKey = record?.dataset.recordKey;
+        if (details instanceof HTMLDetailsElement) {
+          details.open = false;
+        }
+        window.requestAnimationFrame(() => {
+          const currentRecord =
+            formRef.current?.closest<HTMLElement>("[data-record-key]") ??
+            (recordKey
+              ? document.querySelector<HTMLElement>(
+                  `[data-record-key="${recordKey}"]`,
+                )
+              : record);
+          if (currentRecord?.isConnected) {
+            currentRecord.scrollIntoView({
+              behavior: "smooth",
+              block: "nearest",
+            });
+          }
+        });
+      }
       window.dispatchEvent(
         new CustomEvent("stayledger:form-feedback", { detail: result }),
       );
@@ -35,7 +63,7 @@ export function ActionForm({
   );
 
   return (
-    <form {...formProps} action={formAction}>
+    <form {...formProps} action={formAction} ref={formRef}>
       {children}
       {isPending && (
         <p className="form-feedback pending" role="status" aria-live="polite">
