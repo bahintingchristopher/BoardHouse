@@ -458,7 +458,6 @@ export function Dashboard({
 
   return (
     <div className="app-layout">
-      <ActionFeedbackNotice />
       <aside className="sidebar">
         <Link className="brand" href="/">
           <span className="brand-mark">S</span>
@@ -514,6 +513,7 @@ export function Dashboard({
           </div>
         </header>
 
+        <ActionFeedbackNotice />
         <div className="page-content">
           <div className="page-heading">
             <div>
@@ -581,80 +581,84 @@ export function Dashboard({
               ) : (
                 <div className="room-list">
                   {data.rooms.map((room) => (
-                    <div className="room-row" key={room.id}>
-                      <div>
-                        <div className="room-name">{room.name}</div>
-                        <div className="room-meta">Monthly rent</div>
-                        <details className="details-form">
-                          <summary>Edit room</summary>
-                          <ActionForm action={updateRoom} className="mini-form">
+                    <div className="room-card" key={room.id}>
+                      <div className="room-row">
+                        <div>
+                          <div className="room-name">{room.name}</div>
+                          <div className="room-meta">Monthly rent</div>
+                        </div>
+                        <div className="room-tenant">
+                          {room.tenant ? (
+                            <>
+                              <span className="mini-avatar">
+                                {initials(room.tenant.name)}
+                              </span>
+                              <div>
+                                <div className="room-tenant-name">
+                                  {room.tenant.name}
+                                </div>
+                                <div className="room-meta">Current tenant</div>
+                              </div>
+                            </>
+                          ) : (
+                            <span className="status-pill available">
+                              Available
+                            </span>
+                          )}
+                        </div>
+                        <div className="room-rent">
+                          <div className="room-name">
+                            {formatMoney(room.monthlyRent)}
+                          </div>
+                          <div className="room-meta">
+                            <span
+                              className={`status-pill ${room.tenant ? "occupied" : "available"}`}
+                            >
+                              {room.tenant ? "Occupied" : "Open"}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                      <details className="details-form room-edit">
+                        <summary>Edit room details</summary>
+                        <ActionForm action={updateRoom} className="form-grid two">
+                          <input
+                            type="hidden"
+                            name="roomId"
+                            value={room.id}
+                          />
+                          <div className="field">
+                            <label htmlFor={`room-name-${room.id}`}>
+                              Room number or name
+                            </label>
                             <input
-                              type="hidden"
-                              name="roomId"
-                              value={room.id}
+                              id={`room-name-${room.id}`}
+                              name="name"
+                              defaultValue={room.name}
+                              required
                             />
-                            <div className="field">
-                              <label htmlFor={`room-name-${room.id}`}>
-                                Room number or name
-                              </label>
-                              <input
-                                id={`room-name-${room.id}`}
-                                name="name"
-                                defaultValue={room.name}
-                                required
-                              />
-                            </div>
-                            <div className="field">
-                              <label htmlFor={`room-rent-${room.id}`}>
-                                Monthly rent
-                              </label>
-                              <input
-                                id={`room-rent-${room.id}`}
-                                name="monthlyRent"
-                                type="number"
-                                min="0"
-                                step="0.01"
-                                defaultValue={room.monthlyRent.toFixed(2)}
-                                required
-                              />
-                            </div>
+                          </div>
+                          <div className="field">
+                            <label htmlFor={`room-rent-${room.id}`}>
+                              Monthly rent
+                            </label>
+                            <input
+                              id={`room-rent-${room.id}`}
+                              name="monthlyRent"
+                              type="number"
+                              min="0"
+                              step="0.01"
+                              defaultValue={room.monthlyRent.toFixed(2)}
+                              required
+                            />
+                          </div>
+                          <div className="form-actions">
                             <button className="button small" type="submit">
                               Save room
                             </button>
-                          </ActionForm>
-                        </details>
-                      </div>
-                      <div className="room-tenant">
-                        {room.tenant ? (
-                          <>
-                            <span className="mini-avatar">
-                              {initials(room.tenant.name)}
-                            </span>
-                            <div>
-                              <div className="room-tenant-name">
-                                {room.tenant.name}
-                              </div>
-                              <div className="room-meta">Current tenant</div>
-                            </div>
-                          </>
-                        ) : (
-                          <span className="status-pill available">
-                            Available
-                          </span>
-                        )}
-                      </div>
-                      <div className="room-rent">
-                        <div className="room-name">
-                          {formatMoney(room.monthlyRent)}
-                        </div>
-                        <div className="room-meta">
-                          <span
-                            className={`status-pill ${room.tenant ? "occupied" : "available"}`}
-                          >
-                            {room.tenant ? "Occupied" : "Open"}
-                          </span>
-                        </div>
-                      </div>
+                          </div>
+                        </ActionForm>
+                      </details>
                     </div>
                   ))}
                 </div>
