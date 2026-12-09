@@ -33,7 +33,13 @@ import {
   ActionForm,
 } from "@/components/action-form";
 import { AccountMenu } from "@/components/account-menu";
-import { RecordSearch, type SearchRecord } from "@/components/record-search";
+import {
+  RecordSearch,
+  RecordSearchProvider,
+  SearchPageStatus,
+  SearchableRecord,
+  type SearchRecord,
+} from "@/components/record-search";
 import { UtilityForm } from "@/components/utility-form";
 import { getDashboardData } from "@/lib/dashboard-data";
 
@@ -455,8 +461,35 @@ export function Dashboard({
       })),
     ]),
   ];
+  const searchTextByRecord = new Map(
+    searchRecords.map((record) => [
+      `${record.type}:${record.id}`,
+      `${record.type} ${record.title} ${record.detail}`,
+    ]),
+  );
+  const searchText = (type: SearchRecord["type"], id: string) =>
+    searchTextByRecord.get(`${type}:${id}`) ?? "";
+  const pageSearchRecords =
+    page === "overview"
+      ? searchRecords
+      : page === "utilities"
+        ? searchRecords.filter(
+            (record) =>
+              record.type === "Charge" &&
+              pendingReviews.some((charge) => charge.id === record.id),
+          )
+        : searchRecords.filter(
+            (record) =>
+              record.href ===
+              (page === "rooms"
+                ? "/rooms"
+                : page === "tenants"
+                  ? "/tenants"
+                  : "/ledger"),
+          );
 
   return (
+    <RecordSearchProvider>
     <div className="app-layout">
       <aside className="sidebar">
         <Link className="brand" href="/">
@@ -527,6 +560,10 @@ export function Dashboard({
               </Link>
             )}
           </div>
+          <SearchPageStatus
+            records={pageSearchRecords}
+            scope={page === "overview" ? "workspace" : "page"}
+          />
 
           {page === "overview" && (
             <div className="stats-grid">
@@ -581,11 +618,11 @@ export function Dashboard({
               ) : (
                 <div className="room-list">
                   {data.rooms.map((room) => (
-                    <div
-                      className="room-card"
-                      data-record-key={room.id}
+                    <SearchableRecord
                       key={room.id}
+                      text={searchText("Room", room.id)}
                     >
+                      <div className="room-card" data-record-key={room.id}>
                       <div className="room-row">
                         <div>
                           <div className="room-name">{room.name}</div>
@@ -663,7 +700,8 @@ export function Dashboard({
                           </div>
                         </ActionForm>
                       </details>
-                    </div>
+                      </div>
+                    </SearchableRecord>
                   ))}
                 </div>
               )}
@@ -778,11 +816,14 @@ export function Dashboard({
                 ) : (
                   <div className="tenant-list">
                     {data.tenants.map((tenant) => (
-                      <div
-                        className="tenant-row"
-                        data-record-key={tenant.id}
+                      <SearchableRecord
                         key={tenant.id}
+                        text={searchText("Tenant", tenant.id)}
                       >
+                        <div
+                          className="tenant-row"
+                          data-record-key={tenant.id}
+                        >
                         <div className="tenant-info">
                           <span className="mini-avatar">
                             {initials(tenant.name)}
@@ -940,7 +981,8 @@ export function Dashboard({
                             </ActionForm>
                           </details>
                         </div>
-                      </div>
+                        </div>
+                      </SearchableRecord>
                     ))}
                   </div>
                 )}
@@ -1033,11 +1075,14 @@ export function Dashboard({
                 </div>
                 <div className="tenant-list">
                   {data.archivedTenants.map((tenant) => (
-                    <div
-                      className="tenant-row"
-                      data-record-key={tenant.id}
+                    <SearchableRecord
                       key={tenant.id}
+                      text={searchText("Tenant", tenant.id)}
                     >
+                      <div
+                        className="tenant-row"
+                        data-record-key={tenant.id}
+                      >
                       <div className="tenant-info">
                         <span className="mini-avatar">
                           {initials(tenant.name)}
@@ -1060,7 +1105,8 @@ export function Dashboard({
                           Restore
                         </button>
                       </ActionForm>
-                    </div>
+                      </div>
+                    </SearchableRecord>
                   ))}
                 </div>
               </div>
@@ -1117,7 +1163,12 @@ export function Dashboard({
                   </div>
                 ) : (
                   pendingReviews.map((charge) => (
-                    <MeterReview charge={charge} key={charge.id} />
+                    <SearchableRecord
+                      key={charge.id}
+                      text={searchText("Charge", charge.id)}
+                    >
+                      <MeterReview charge={charge} />
+                    </SearchableRecord>
                   ))
                 )}
               </div>
@@ -1148,11 +1199,14 @@ export function Dashboard({
               ) : (
                 <div className="ledger-list">
                   {data.charges.map((charge) => (
-                    <ChargeItem
-                      charge={charge}
+                    <SearchableRecord
                       key={charge.id}
-                      today={dateToday}
-                    />
+                      text={`${searchText("Charge", charge.id)} ${charge.payments
+                        .map((payment) => searchText("Payment", payment.id))
+                        .join(" ")}`}
+                    >
+                      <ChargeItem charge={charge} today={dateToday} />
+                    </SearchableRecord>
                   ))}
                 </div>
               )}
@@ -1209,6 +1263,7 @@ export function Dashboard({
         </div>
       </main>
     </div>
+    </RecordSearchProvider>
   );
 }
 

@@ -327,6 +327,16 @@ select:focus-visible {
   padding: 14px;
 }
 
+.search-page-status {
+  background: #f3f7f3;
+  border: 1px solid #e1e9e1;
+  border-radius: 7px;
+  color: #53645a;
+  font-size: 12px;
+  margin: -12px 0 16px;
+  padding: 9px 12px;
+}
+
 .page-content {
   margin: 0 auto;
   max-width: 1330px;

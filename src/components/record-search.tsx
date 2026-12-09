@@ -1,7 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useMemo, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useMemo,
+  useState,
+  type Dispatch,
+  type ReactNode,
+  type SetStateAction,
+} from "react";
 
 export type SearchRecord = {
   id: string;
@@ -11,8 +19,81 @@ export type SearchRecord = {
   href: string;
 };
 
-export function RecordSearch({ records }: { records: SearchRecord[] }) {
+const SearchContext = createContext<{
+  query: string;
+  setQuery: Dispatch<SetStateAction<string>>;
+} | null>(null);
+
+export function RecordSearchProvider({ children }: { children: ReactNode }) {
   const [query, setQuery] = useState("");
+
+  return (
+    <SearchContext.Provider value={{ query, setQuery }}>
+      {children}
+    </SearchContext.Provider>
+  );
+}
+
+function useRecordSearch() {
+  const context = useContext(SearchContext);
+  if (!context) {
+    throw new Error("Record search components must be inside RecordSearchProvider.");
+  }
+  return context;
+}
+
+export function SearchableRecord({
+  text,
+  children,
+}: {
+  text: string;
+  children: ReactNode;
+}) {
+  const { query } = useRecordSearch();
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+
+  if (
+    normalizedQuery &&
+    !text.toLocaleLowerCase().includes(normalizedQuery)
+  ) {
+    return null;
+  }
+
+  return children;
+}
+
+export function SearchPageStatus({
+  records,
+  scope = "page",
+}: {
+  records: SearchRecord[];
+  scope?: "page" | "workspace";
+}) {
+  const { query } = useRecordSearch();
+  const normalizedQuery = query.trim().toLocaleLowerCase();
+  if (!normalizedQuery) {
+    return null;
+  }
+
+  const matchCount = records.filter((record) =>
+    `${record.type} ${record.title} ${record.detail}`
+      .toLocaleLowerCase()
+      .includes(normalizedQuery),
+  ).length;
+
+  return (
+    <p className="search-page-status" role="status">
+      {matchCount === 0
+        ? scope === "workspace"
+          ? "No matching records found."
+          : "No matching records on this page. Choose a search result to open another section."
+        : `${matchCount} matching record${matchCount === 1 ? "" : "s"} ${scope === "workspace" ? "in the workspace" : "on this page"}.`}
+    </p>
+  );
+}
+
+export function RecordSearch({ records }: { records: SearchRecord[] }) {
+  const { query, setQuery } = useRecordSearch();
   const results = useMemo(() => {
     const normalizedQuery = query.trim().toLocaleLowerCase();
     if (!normalizedQuery) {

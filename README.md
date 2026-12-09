@@ -61,6 +61,8 @@ Never commit `.env.local` or copy production secrets into source control.
   recalculate meter charges and cannot reduce a charge below payments already
   recorded against it.
 - Search tenants, rooms, charges, and payments from the workspace header.
+  Results appear while typing, and matching rows are filtered on the current
+  section.
 - Dashboard forms show pending, success, and validation or save-error feedback.
 - Enter per-room water readings in m³ and electricity readings in kWh. The
   app calculates usage from the previous reading and applies the entered rate.
