@@ -543,6 +543,11 @@ h3 {
   overflow: hidden;
 }
 
+.room-card:nth-child(even) {
+  background: #f5f8f5;
+  border-color: #e2eae3;
+}
+
 .room-row {
   align-items: center;
   display: grid;
@@ -803,21 +808,25 @@ h3 {
 
 .ledger-list {
   display: grid;
+  gap: 6px;
 }
 
 .ledger-item {
   align-items: start;
-  border-bottom: 1px solid #eef0ee;
+  background: #fff;
+  border: 1px solid #e8ece8;
+  border-radius: 9px;
   display: grid;
   gap: 12px;
   grid-template-columns:
     minmax(0, 1.5fr) minmax(85px, 0.75fr) minmax(90px, 0.8fr)
     minmax(90px, auto);
-  padding: 16px 0;
+  padding: 14px 12px;
 }
 
-.ledger-item:last-child {
-  border-bottom: 0;
+.ledger-item:nth-child(even) {
+  background: #f5f8f5;
+  border-color: #e2eae3;
 }
 
 .ledger-item > * {
@@ -876,6 +885,10 @@ h3 {
 
 .review-card:last-child {
   margin-bottom: 0;
+}
+
+.review-card:nth-child(even) {
+  background: #fff4f2;
 }
 
 .review-card p {
