@@ -42,6 +42,7 @@ export const tenants = pgTable(
       onDelete: "set null",
     }),
     moveInDate: date("move_in_date").notNull(),
+    archivedAt: timestamp("archived_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true })
       .defaultNow()
       .notNull(),

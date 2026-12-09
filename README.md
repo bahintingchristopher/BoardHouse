@@ -53,8 +53,15 @@ Never commit `.env.local` or copy production secrets into source control.
 - Workspace areas have separate routes: `/` (Overview), `/rooms`, `/tenants`,
   `/utilities`, and `/ledger`.
 - Add rooms with monthly rent and see whether each is occupied or available.
-- Add tenants, assign a room, or mark a tenant as moved out.
-- Create monthly rent charges and record partial or full payments.
+- Edit room names and monthly rent without changing existing rent charges.
+- Add and edit tenant details, assign or change rooms, and mark tenants moved
+  out. Archiving a tenant releases their room while preserving billing history;
+  archived tenants can be restored.
+- Edit rent charges, utility readings, and recorded payments. Charge edits
+  recalculate meter charges and cannot reduce a charge below payments already
+  recorded against it.
+- Search tenants, rooms, charges, and payments from the workspace header.
+- Dashboard forms show pending, success, and validation or save-error feedback.
 - Enter per-room water readings in m³ and electricity readings in kWh. The
   app calculates usage from the previous reading and applies the entered rate.
 - A reading below the previous value is saved for admin review and is not billed
@@ -72,4 +79,5 @@ Deploy the project to Vercel and add `DATABASE_URL`, `BETTER_AUTH_SECRET`,
 `BETTER_AUTH_URL` to the deployed URL. For first-time account creation, also
 set `ADMIN_SETUP_TOKEN`, create the account at `/setup-account`, then remove
 that token from Vercel. Connect the production Neon database, then run
-`npm run db:push` against that database before opening the app.
+`npm run db:push` against that database after schema changes and before opening
+the app.

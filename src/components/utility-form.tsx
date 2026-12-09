@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { createUtilityCharge } from "@/app/actions";
+import { ActionForm } from "@/components/action-form";
 import { calculateMeterCharge, type Utility } from "@/lib/billing";
 
 type UtilityRoom = {
@@ -75,7 +76,7 @@ export function UtilityForm({
   }
 
   return (
-    <form action={createUtilityCharge}>
+    <ActionForm action={createUtilityCharge}>
       <div className="form-grid two">
         <div className="field">
           <label htmlFor="utility">Utility</label>
@@ -191,7 +192,7 @@ export function UtilityForm({
           One reading per tenant, utility, and month.
         </span>
       </div>
-    </form>
+    </ActionForm>
   );
 }
 

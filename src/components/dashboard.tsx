@@ -14,14 +14,26 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import {
+  archiveTenant,
+  assignTenantRoom,
   createRentCharge,
   createRoom,
   createTenant,
   moveOutTenant,
   recordPayment,
   resolveMeterReview,
+  restoreTenant,
+  updateCharge,
+  updatePayment,
+  updateRoom,
+  updateTenant,
 } from "@/app/actions";
+import {
+  ActionFeedbackNotice,
+  ActionForm,
+} from "@/components/action-form";
 import { AccountMenu } from "@/components/account-menu";
+import { RecordSearch, type SearchRecord } from "@/components/record-search";
 import { UtilityForm } from "@/components/utility-form";
 import { getDashboardData } from "@/lib/dashboard-data";
 
@@ -94,6 +106,8 @@ function statusLabel(status: Charge["status"]) {
 }
 
 function ChargeItem({ charge, today }: { charge: Charge; today: string }) {
+  const isUtility = charge.type === "water" || charge.type === "electric";
+  const unit = charge.type === "water" ? "m³" : "kWh";
   return (
     <div className="ledger-item">
       <div>
@@ -119,11 +133,156 @@ function ChargeItem({ charge, today }: { charge: Charge; today: string }) {
           ? "—"
           : formatMoney(charge.amount)}
       </div>
-      {charge.status !== "needs_review" && charge.balance > 0 && (
-        <div className="ledger-actions">
+      <div className="ledger-actions">
+        <details className="details-form">
+          <summary>Edit charge</summary>
+          <ActionForm action={updateCharge} className="form-grid three">
+            <input type="hidden" name="chargeId" value={charge.id} />
+            <div className="field">
+              <label htmlFor={`charge-description-${charge.id}`}>
+                Description
+              </label>
+              <input
+                id={`charge-description-${charge.id}`}
+                name="description"
+                defaultValue={charge.description}
+                required
+              />
+            </div>
+            <div className="field">
+              <label htmlFor={`charge-period-${charge.id}`}>Billing month</label>
+              <input
+                id={`charge-period-${charge.id}`}
+                name="period"
+                type="month"
+                defaultValue={charge.period}
+                required
+              />
+            </div>
+            <div className="field">
+              <label htmlFor={`charge-due-${charge.id}`}>Due date</label>
+              <input
+                id={`charge-due-${charge.id}`}
+                name="dueDate"
+                type="date"
+                defaultValue={charge.dueDate}
+                required
+              />
+            </div>
+            {isUtility ? (
+              <>
+                <div className="field">
+                  <label htmlFor={`charge-previous-${charge.id}`}>
+                    Previous ({unit})
+                  </label>
+                  <input
+                    id={`charge-previous-${charge.id}`}
+                    name="previousReading"
+                    type="number"
+                    min="0"
+                    step="0.001"
+                    defaultValue={charge.previousReading ?? ""}
+                    required
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor={`charge-current-${charge.id}`}>
+                    Current ({unit})
+                  </label>
+                  <input
+                    id={`charge-current-${charge.id}`}
+                    name="currentReading"
+                    type="number"
+                    min="0"
+                    step="0.001"
+                    defaultValue={charge.currentReading ?? ""}
+                    required
+                  />
+                </div>
+                <div className="field">
+                  <label htmlFor={`charge-rate-${charge.id}`}>
+                    Rate / {unit}
+                  </label>
+                  <input
+                    id={`charge-rate-${charge.id}`}
+                    name="rate"
+                    type="number"
+                    min="0"
+                    step="0.0001"
+                    defaultValue={charge.rate ?? ""}
+                    required
+                  />
+                </div>
+              </>
+            ) : (
+              <div className="field">
+                <label htmlFor={`charge-amount-${charge.id}`}>Amount</label>
+                <input
+                  id={`charge-amount-${charge.id}`}
+                  name="amount"
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  defaultValue={charge.amount}
+                  required
+                />
+              </div>
+            )}
+            <div className="form-actions">
+              <button className="button small" type="submit">
+                Save charge
+              </button>
+            </div>
+          </ActionForm>
+        </details>
+        {charge.payments.map((payment) => (
+          <details className="details-form" key={payment.id}>
+            <summary>
+              Edit payment · {formatMoney(payment.amount)} · {payment.paidAt}
+            </summary>
+            <ActionForm action={updatePayment} className="mini-form">
+              <input type="hidden" name="paymentId" value={payment.id} />
+              <div className="field">
+                <label htmlFor={`payment-amount-${payment.id}`}>Amount</label>
+                <input
+                  id={`payment-amount-${payment.id}`}
+                  name="amount"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  defaultValue={payment.amount.toFixed(2)}
+                  required
+                />
+              </div>
+              <div className="field">
+                <label htmlFor={`payment-date-${payment.id}`}>Paid on</label>
+                <input
+                  id={`payment-date-${payment.id}`}
+                  name="paidAt"
+                  type="date"
+                  defaultValue={payment.paidAt}
+                  required
+                />
+              </div>
+              <div className="field">
+                <label htmlFor={`payment-note-${payment.id}`}>Note</label>
+                <input
+                  id={`payment-note-${payment.id}`}
+                  name="note"
+                  defaultValue={payment.note ?? ""}
+                  maxLength={160}
+                />
+              </div>
+              <button className="button small" type="submit">
+                Save payment
+              </button>
+            </ActionForm>
+          </details>
+        ))}
+        {charge.status !== "needs_review" && charge.balance > 0 && (
           <details className="details-form">
             <summary>Record payment</summary>
-            <form action={recordPayment} className="mini-form">
+            <ActionForm action={recordPayment} className="mini-form">
               <input type="hidden" name="chargeId" value={charge.id} />
               <div className="field">
                 <label htmlFor={`payment-${charge.id}`}>Amount</label>
@@ -151,10 +310,10 @@ function ChargeItem({ charge, today }: { charge: Charge; today: string }) {
               <button className="button small" type="submit">
                 Save payment
               </button>
-            </form>
+            </ActionForm>
           </details>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
@@ -180,7 +339,7 @@ function MeterReview({ charge }: { charge: Charge }) {
       </p>
       <details>
         <summary className="panel-link">Review readings</summary>
-        <form action={resolveMeterReview} className="form-grid three">
+        <ActionForm action={resolveMeterReview} className="form-grid three">
           <input type="hidden" name="chargeId" value={charge.id} />
           <div className="field">
             <label htmlFor={`previous-${charge.id}`}>Previous ({unit})</label>
@@ -223,7 +382,7 @@ function MeterReview({ charge }: { charge: Charge }) {
               Confirm and create charge
             </button>
           </div>
-        </form>
+        </ActionForm>
       </details>
     </div>
   );
@@ -257,9 +416,49 @@ export function Dashboard({
     (charge) =>
       charge.period === currentMonth && charge.status !== "needs_review",
   );
+  const searchRecords: SearchRecord[] = [
+    ...data.tenants.map((tenant) => ({
+      id: tenant.id,
+      type: "Tenant" as const,
+      title: tenant.name,
+      detail: `${tenant.phone} ${tenant.email ?? ""} ${tenant.roomName ?? "Unassigned"}`,
+      href: "/tenants",
+    })),
+    ...data.archivedTenants.map((tenant) => ({
+      id: tenant.id,
+      type: "Tenant" as const,
+      title: tenant.name,
+      detail: `Archived · ${tenant.phone} ${tenant.email ?? ""}`,
+      href: "/tenants",
+    })),
+    ...data.rooms.map((room) => ({
+      id: room.id,
+      type: "Room" as const,
+      title: room.name,
+      detail: `${formatMoney(room.monthlyRent)} per month ${room.tenant?.name ?? "Available"}`,
+      href: "/rooms",
+    })),
+    ...data.charges.flatMap((charge) => [
+      {
+        id: charge.id,
+        type: "Charge" as const,
+        title: charge.description,
+        detail: `${charge.tenantName} ${charge.roomName} ${charge.period} ${charge.dueDate} ${formatMoney(charge.amount)} ${charge.previousReading ?? ""} ${charge.currentReading ?? ""} ${charge.rate ?? ""} ${charge.usage ?? ""}`,
+        href: "/ledger",
+      },
+      ...charge.payments.map((payment) => ({
+        id: payment.id,
+        type: "Payment" as const,
+        title: `${formatMoney(payment.amount)} payment`,
+        detail: `${charge.tenantName} ${charge.description} ${payment.paidAt} ${payment.note ?? ""}`,
+        href: "/ledger",
+      })),
+    ]),
+  ];
 
   return (
     <div className="app-layout">
+      <ActionFeedbackNotice />
       <aside className="sidebar">
         <Link className="brand" href="/">
           <span className="brand-mark">S</span>
@@ -301,6 +500,7 @@ export function Dashboard({
         <header className="topbar">
           <div className="breadcrumb">Workspace / {activePage.label}</div>
           <div className="topbar-right">
+            <RecordSearch records={searchRecords} />
             <span className="today-label">
               <CalendarDays className="mr-2 inline" size={14} />
               {new Intl.DateTimeFormat("en", {
@@ -385,6 +585,44 @@ export function Dashboard({
                       <div>
                         <div className="room-name">{room.name}</div>
                         <div className="room-meta">Monthly rent</div>
+                        <details className="details-form">
+                          <summary>Edit room</summary>
+                          <ActionForm action={updateRoom} className="mini-form">
+                            <input
+                              type="hidden"
+                              name="roomId"
+                              value={room.id}
+                            />
+                            <div className="field">
+                              <label htmlFor={`room-name-${room.id}`}>
+                                Room number or name
+                              </label>
+                              <input
+                                id={`room-name-${room.id}`}
+                                name="name"
+                                defaultValue={room.name}
+                                required
+                              />
+                            </div>
+                            <div className="field">
+                              <label htmlFor={`room-rent-${room.id}`}>
+                                Monthly rent
+                              </label>
+                              <input
+                                id={`room-rent-${room.id}`}
+                                name="monthlyRent"
+                                type="number"
+                                min="0"
+                                step="0.01"
+                                defaultValue={room.monthlyRent.toFixed(2)}
+                                required
+                              />
+                            </div>
+                            <button className="button small" type="submit">
+                              Save room
+                            </button>
+                          </ActionForm>
+                        </details>
                       </div>
                       <div className="room-tenant">
                         {room.tenant ? (
@@ -425,7 +663,7 @@ export function Dashboard({
                 <summary>
                   <Plus size={15} /> Add a room
                 </summary>
-                <form action={createRoom} className="mini-form">
+                <ActionForm action={createRoom} className="mini-form">
                   <div className="field">
                     <label htmlFor="room-name">Room name or number</label>
                     <input
@@ -450,7 +688,7 @@ export function Dashboard({
                   <button className="button small" type="submit">
                     Save room
                   </button>
-                </form>
+                </ActionForm>
               </details>
                 </section>
               )}
@@ -522,8 +760,8 @@ export function Dashboard({
                   <div>
                     <h2>Tenant directory</h2>
                     <p className="panel-subtitle">
-                      {activeTenants.length} active{" "}
-                      {activeTenants.length === 1 ? "tenant" : "tenants"}
+                      {data.tenants.length} active{" "}
+                      {data.tenants.length === 1 ? "tenant" : "tenants"}
                     </p>
                   </div>
                 </div>
@@ -553,12 +791,111 @@ export function Dashboard({
                           >
                             {tenant.roomName ?? "Unassigned"}
                           </span>
-                          {tenant.roomId && (
-                            <details>
-                              <summary className="quiet-button">
-                                Move out
-                              </summary>
-                              <form action={moveOutTenant}>
+                          <details>
+                            <summary className="quiet-button">Edit details</summary>
+                            <ActionForm action={updateTenant} className="form-grid two">
+                              <input
+                                type="hidden"
+                                name="tenantId"
+                                value={tenant.id}
+                              />
+                              <div className="field">
+                                <label htmlFor={`tenant-name-${tenant.id}`}>
+                                  Full name
+                                </label>
+                                <input
+                                  id={`tenant-name-${tenant.id}`}
+                                  name="name"
+                                  defaultValue={tenant.name}
+                                  required
+                                />
+                              </div>
+                              <div className="field">
+                                <label htmlFor={`tenant-phone-${tenant.id}`}>
+                                  Phone
+                                </label>
+                                <input
+                                  id={`tenant-phone-${tenant.id}`}
+                                  name="phone"
+                                  type="tel"
+                                  defaultValue={tenant.phone}
+                                  required
+                                />
+                              </div>
+                              <div className="field">
+                                <label htmlFor={`tenant-email-${tenant.id}`}>
+                                  Email
+                                </label>
+                                <input
+                                  id={`tenant-email-${tenant.id}`}
+                                  name="email"
+                                  type="email"
+                                  defaultValue={tenant.email ?? ""}
+                                />
+                              </div>
+                              <div className="field">
+                                <label htmlFor={`tenant-move-in-${tenant.id}`}>
+                                  Move-in date
+                                </label>
+                                <input
+                                  id={`tenant-move-in-${tenant.id}`}
+                                  name="moveInDate"
+                                  type="date"
+                                  defaultValue={tenant.moveInDate}
+                                  required
+                                />
+                              </div>
+                              <button className="button small" type="submit">
+                                Save details
+                              </button>
+                            </ActionForm>
+                          </details>
+                          <details>
+                            <summary className="quiet-button">
+                              {tenant.roomId ? "Change room" : "Assign room"}
+                            </summary>
+                            <ActionForm action={assignTenantRoom}>
+                              <input
+                                type="hidden"
+                                name="tenantId"
+                                value={tenant.id}
+                              />
+                              <div className="field">
+                                <label htmlFor={`tenant-room-${tenant.id}`}>
+                                  Room
+                                </label>
+                                <select
+                                  id={`tenant-room-${tenant.id}`}
+                                  name="roomId"
+                                  defaultValue={tenant.roomId ?? ""}
+                                  required
+                                >
+                                  <option value="" disabled>
+                                    Select a room
+                                  </option>
+                                  {data.rooms
+                                    .filter(
+                                      (room) =>
+                                        !room.tenant ||
+                                        room.id === tenant.roomId,
+                                    )
+                                    .map((room) => (
+                                      <option key={room.id} value={room.id}>
+                                        {room.name} ·{" "}
+                                        {formatMoney(room.monthlyRent)}/mo
+                                      </option>
+                                    ))}
+                                </select>
+                              </div>
+                              <button
+                                className="quiet-button"
+                                type="submit"
+                              >
+                                {tenant.roomId ? "Save room" : "Assign"}
+                              </button>
+                            </ActionForm>
+                            {tenant.roomId && (
+                              <ActionForm action={moveOutTenant}>
                                 <input
                                   type="hidden"
                                   name="tenantId"
@@ -568,11 +905,28 @@ export function Dashboard({
                                   className="quiet-button"
                                   type="submit"
                                 >
-                                  Confirm move-out
+                                  Move out
                                 </button>
-                              </form>
-                            </details>
-                          )}
+                              </ActionForm>
+                            )}
+                          </details>
+                          <details>
+                            <summary className="quiet-button">Archive</summary>
+                            <p className="ledger-subtitle">
+                              Removes them from active tenants but preserves
+                              their billing history.
+                            </p>
+                            <ActionForm action={archiveTenant}>
+                              <input
+                                type="hidden"
+                                name="tenantId"
+                                value={tenant.id}
+                              />
+                              <button className="quiet-button" type="submit">
+                                Archive tenant
+                              </button>
+                            </ActionForm>
+                          </details>
                         </div>
                       </div>
                     ))}
@@ -592,7 +946,7 @@ export function Dashboard({
                     <Users size={16} />
                   </span>
                 </div>
-                <form action={createTenant}>
+                <ActionForm action={createTenant}>
                   <div className="form-grid two">
                     <div className="field">
                       <label htmlFor="tenant-name">Full name</label>
@@ -651,9 +1005,50 @@ export function Dashboard({
                       Add tenant
                     </button>
                   </div>
-                </form>
+                </ActionForm>
               </div>
             </div>
+            {data.archivedTenants.length > 0 && (
+              <div className="panel archived-panel">
+                <div className="panel-header">
+                  <div>
+                    <h2>Archived tenants</h2>
+                    <p className="panel-subtitle">
+                      Billing history is retained; restore a tenant to make
+                      them active again.
+                    </p>
+                  </div>
+                </div>
+                <div className="tenant-list">
+                  {data.archivedTenants.map((tenant) => (
+                    <div className="tenant-row" key={tenant.id}>
+                      <div className="tenant-info">
+                        <span className="mini-avatar">
+                          {initials(tenant.name)}
+                        </span>
+                        <div>
+                          <div className="room-tenant-name">{tenant.name}</div>
+                          <div className="tenant-contact">
+                            {tenant.phone}
+                            {tenant.email ? ` · ${tenant.email}` : ""}
+                          </div>
+                        </div>
+                      </div>
+                      <ActionForm action={restoreTenant}>
+                        <input
+                          type="hidden"
+                          name="tenantId"
+                          value={tenant.id}
+                        />
+                        <button className="button secondary small" type="submit">
+                          Restore
+                        </button>
+                      </ActionForm>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
             </section>
           )}
 
@@ -749,7 +1144,7 @@ export function Dashboard({
                 <summary>
                   <Plus size={15} /> Generate monthly rent charge
                 </summary>
-                <form action={createRentCharge} className="form-grid three">
+                <ActionForm action={createRentCharge} className="form-grid three">
                   <div className="field">
                     <label htmlFor="rent-tenant">Tenant</label>
                     <select id="rent-tenant" name="tenantId" required>
@@ -790,7 +1185,7 @@ export function Dashboard({
                       Create rent charge
                     </button>
                   </div>
-                </form>
+                </ActionForm>
               </details>
             </div>
             </section>

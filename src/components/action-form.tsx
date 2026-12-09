@@ -1,0 +1,96 @@
+"use client";
+
+import {
+  useActionState,
+  useEffect,
+  useState,
+  type FormHTMLAttributes,
+  type ReactNode,
+} from "react";
+import type {
+  ActionState,
+  DashboardFormAction,
+} from "@/lib/action-state";
+import type { ActionResult } from "@/lib/action-state";
+
+type ActionFormProps = Omit<FormHTMLAttributes<HTMLFormElement>, "action"> & {
+  action: DashboardFormAction;
+  children: ReactNode;
+};
+
+export function ActionForm({
+  action,
+  children,
+  ...formProps
+}: ActionFormProps) {
+  const [, formAction, isPending] = useActionState(
+    async (previousState: ActionState, formData: FormData) => {
+      const result = await action(previousState, formData);
+      window.dispatchEvent(
+        new CustomEvent("stayledger:form-feedback", { detail: result }),
+      );
+      return result;
+    },
+    null,
+  );
+
+  return (
+    <form {...formProps} action={formAction}>
+      {children}
+      {isPending && (
+        <p className="form-feedback pending" role="status" aria-live="polite">
+          Saving…
+        </p>
+      )}
+    </form>
+  );
+}
+
+function isActionResult(value: unknown): value is ActionResult {
+  if (typeof value !== "object" || value === null) {
+    return false;
+  }
+  return (
+    "status" in value &&
+    "message" in value &&
+    (value.status === "success" || value.status === "error") &&
+    typeof value.message === "string"
+  );
+}
+
+export function ActionFeedbackNotice() {
+  const [feedback, setFeedback] = useState<ActionResult | null>(null);
+
+  useEffect(() => {
+    function handleFeedback(event: Event) {
+      if (event instanceof CustomEvent && isActionResult(event.detail)) {
+        setFeedback(event.detail);
+      }
+    }
+
+    window.addEventListener("stayledger:form-feedback", handleFeedback);
+    return () =>
+      window.removeEventListener("stayledger:form-feedback", handleFeedback);
+  }, []);
+
+  if (!feedback) {
+    return null;
+  }
+
+  return (
+    <div
+      className={`action-feedback ${feedback.status}`}
+      role={feedback.status === "error" ? "alert" : "status"}
+      aria-live={feedback.status === "error" ? "assertive" : "polite"}
+    >
+      <span>{feedback.message}</span>
+      <button
+        type="button"
+        className="feedback-dismiss"
+        onClick={() => setFeedback(null)}
+      >
+        Dismiss
+      </button>
+    </div>
+  );
+}
