@@ -1637,9 +1637,11 @@ h3 {
     height: auto;
     left: auto;
     padding: 9px 16px;
-    position: relative;
+    position: sticky;
     right: 0;
+    top: 0;
     width: auto;
+    z-index: 5;
   }
 
   .sidebar > .mobile-nav {
