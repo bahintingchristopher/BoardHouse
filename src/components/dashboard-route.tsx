@@ -1,6 +1,7 @@
 import { connection } from "next/server";
 import { Suspense } from "react";
 import type { DashboardPage } from "@/components/dashboard";
+import { LoadingScreen } from "@/components/loading-screen";
 
 const requiredEnvironment = [
   ["DATABASE_URL", "Neon database connection string"],
@@ -81,13 +82,7 @@ async function DashboardContent({ page }: { page: DashboardPage }) {
 
 export function DashboardRoute({ page }: { page: DashboardPage }) {
   return (
-    <Suspense
-      fallback={
-        <main className="setup-page">
-          <div className="setup-card">Loading StayLedger…</div>
-        </main>
-      }
-    >
+    <Suspense fallback={<LoadingScreen />}>
       <DashboardContent page={page} />
     </Suspense>
   );

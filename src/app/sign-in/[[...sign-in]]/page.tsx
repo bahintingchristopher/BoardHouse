@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { LoadingScreen } from "@/components/loading-screen";
 import { SignInForm } from "@/components/sign-in-form";
 
 async function SignInContent() {
@@ -50,13 +51,7 @@ async function SignInContent() {
 
 export default function SignInPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="setup-page">
-          <div className="setup-card">Loading sign-in…</div>
-        </main>
-      }
-    >
+    <Suspense fallback={<LoadingScreen />}>
       <SignInContent />
     </Suspense>
   );

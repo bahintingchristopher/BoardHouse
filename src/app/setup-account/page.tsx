@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { AdminSetupForm } from "@/components/admin-setup-form";
+import { LoadingScreen } from "@/components/loading-screen";
 import { getDatabase } from "@/lib/db";
 import { user } from "@/lib/schema";
 
@@ -79,13 +80,7 @@ async function SetupAccountContent() {
 
 export default function SetupAccountPage() {
   return (
-    <Suspense
-      fallback={
-        <main className="setup-page">
-          <div className="setup-card">Loading account setup…</div>
-        </main>
-      }
-    >
+    <Suspense fallback={<LoadingScreen />}>
       <SetupAccountContent />
     </Suspense>
   );
