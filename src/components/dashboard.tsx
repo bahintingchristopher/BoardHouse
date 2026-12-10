@@ -7,6 +7,7 @@ import {
   DoorOpen,
   Droplets,
   Gauge,
+  Menu,
   Pencil,
   Plus,
   Users,
@@ -40,6 +41,7 @@ import {
   type SearchRecord,
 } from "@/components/record-search";
 import { UtilityForm } from "@/components/utility-form";
+import { UtilityTransactions } from "@/components/utility-transactions";
 import { TenantEditDialog } from "@/components/tenant-edit-dialog";
 import { getDashboardData } from "@/lib/dashboard-data";
 
@@ -509,6 +511,18 @@ export function Dashboard({
                   ? "/tenants"
                   : "/ledger"),
           );
+  const navigationItems = [
+    { page: "overview", href: "/", label: "Overview", Icon: Building2 },
+    { page: "rooms", href: "/rooms", label: "Rooms", Icon: DoorOpen },
+    { page: "tenants", href: "/tenants", label: "Tenants", Icon: Users },
+    { page: "utilities", href: "/utilities", label: "Utilities", Icon: Gauge },
+    {
+      page: "ledger",
+      href: "/ledger",
+      label: "Rent & ledger",
+      Icon: BookOpenCheck,
+    },
+  ] as const;
 
   return (
     <RecordSearchProvider>
@@ -517,21 +531,38 @@ export function Dashboard({
         <Link className="brand" href="/">
           <span className="brand-mark">S</span>
           <span className="brand-name">
-            StayLedger
+            BOARDINGHOUSE
             <span className="brand-subtitle">Property manager</span>
           </span>
         </Link>
+        <details className="mobile-nav">
+          <summary
+            aria-label="Toggle workspace navigation"
+            className="mobile-menu-button"
+          >
+            <Menu size={21} />
+          </summary>
+          <div className="mobile-nav-panel">
+            <p className="nav-label">Workspace</p>
+            <nav className="nav-list" aria-label="Mobile main navigation">
+              {navigationItems.map(
+                ({ page: navPage, href, label, Icon }) => (
+                  <Link
+                    aria-current={page === navPage ? "page" : undefined}
+                    className={`nav-link${page === navPage ? " active" : ""}`}
+                    href={href}
+                    key={navPage}
+                  >
+                    <Icon size={17} /> {label}
+                  </Link>
+                ),
+              )}
+            </nav>
+          </div>
+        </details>
         <p className="nav-label">Workspace</p>
-        <nav className="nav-list" aria-label="Main navigation">
-          {(
-            [
-              { page: "overview", href: "/", label: "Overview", Icon: Building2 },
-              { page: "rooms", href: "/rooms", label: "Rooms", Icon: DoorOpen },
-              { page: "tenants", href: "/tenants", label: "Tenants", Icon: Users },
-              { page: "utilities", href: "/utilities", label: "Utilities", Icon: Gauge },
-              { page: "ledger", href: "/ledger", label: "Rent & ledger", Icon: BookOpenCheck },
-            ] as const
-          ).map(({ page: navPage, href, label, Icon }) => (
+        <nav className="nav-list desktop-nav" aria-label="Main navigation">
+          {navigationItems.map(({ page: navPage, href, label, Icon }) => (
             <Link
               aria-current={page === navPage ? "page" : undefined}
               className={`nav-link${page === navPage ? " active" : ""}`}
@@ -1169,6 +1200,15 @@ export function Dashboard({
                 )}
               </div>
             </div>
+            <UtilityTransactions
+              charges={data.charges.filter(
+                (charge): charge is (typeof data.charges)[number] & {
+                  type: "water" | "electric";
+                } =>
+                  charge.type === "water" || charge.type === "electric",
+              )}
+              initialPeriod={currentMonth}
+            />
             </section>
           )}
 

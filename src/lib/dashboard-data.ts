@@ -82,6 +82,7 @@ export async function getDashboardData() {
       id: charge.id,
       tenantId: charge.tenantId,
       tenantName: tenantById.get(charge.tenantId)?.name ?? "Tenant",
+      createdAt: charge.createdAt.toISOString().slice(0, 10),
       roomName: charge.roomId
         ? roomById.get(charge.roomId)?.name ?? "Former room"
         : "Former room",

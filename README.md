@@ -66,6 +66,9 @@ Never commit `.env.local` or copy production secrets into source control.
 - Dashboard forms show pending, success, and validation or save-error feedback.
 - Enter per-room water readings in m³ and electricity readings in kWh. The
   app calculates usage from the previous reading and applies the entered rate.
+- Review monthly water and electricity transactions, edit utility charges, and
+  print an individual tenant bill with its meter readings and prior unpaid
+  utility balance.
 - A reading below the previous value is saved for admin review and is not billed
   until the readings are corrected and confirmed.
 - Review due, overdue, paid, and partially paid ledger entries.
