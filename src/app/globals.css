@@ -2403,121 +2403,69 @@ h3 {
     z-index: 4;
   }
 
+  /* Keep table layout on mobile: header and rows share one grid, table scrolls sideways */
   .room-table,
   .ledger-table,
   .tenant-table,
   .review-table {
-    border: 0;
-    overflow: visible;
+    -webkit-overflow-scrolling: touch;
+    overflow-x: auto;
     width: 100%;
   }
 
-  .room-table .data-table-head,
-  .ledger-table .data-table-head,
-  .tenant-table .data-table-head,
-  .review-table .data-table-head {
-    display: none;
+  .room-table .room-row,
+  .ledger-table .ledger-item,
+  .tenant-table .tenant-row,
+  .review-table .review-card {
+    align-items: center;
+    display: grid;
+    gap: 12px;
+    padding: 10px 12px;
+    row-gap: 0;
+  }
+
+  .room-table .room-row > *,
+  .ledger-table .ledger-item > *,
+  .tenant-table .tenant-row > *,
+  .review-table .review-card > * {
+    grid-column: auto;
+    grid-row: auto;
   }
 
   .room-table .room-row {
-    align-items: center;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    min-width: 0;
-    padding: 12px;
-  }
-
-  .room-table .room-row > :first-child {
-    flex: 1 1 100%;
-  }
-
-  .room-table .room-tenant {
-    flex: 1 1 auto;
-  }
-
-  .room-table .room-rent {
-    flex: 0 1 auto;
-    margin-left: auto;
-    text-align: right;
-  }
-
-  .room-table .room-edit {
-    flex: 0 0 auto;
-    margin: 0;
+    grid-template-columns:
+      minmax(110px, 1fr) minmax(150px, 1.4fr) minmax(120px, 0.9fr) 64px;
+    min-width: 600px;
   }
 
   .ledger-table .ledger-item {
-    align-items: flex-start;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    min-width: 0;
-    padding: 12px;
-  }
-
-  .ledger-table .ledger-item > :first-child {
-    flex: 1 1 100%;
-  }
-
-  .ledger-table .ledger-item > :nth-child(2),
-  .ledger-table .ledger-item > :nth-child(3) {
-    flex: 1 1 110px;
-    min-width: 0;
-  }
-
-  .ledger-table .ledger-item > :nth-child(3) {
-    text-align: right;
-  }
-
-  .ledger-table .ledger-item > .ledger-amount {
-    flex: 1 1 100%;
-    text-align: right;
-  }
-
-  .ledger-table .ledger-actions {
-    align-items: center;
-    flex: 1 1 100%;
-    flex-direction: row;
-    flex-wrap: wrap;
-    justify-content: flex-start;
-    text-align: left;
+    grid-template-columns:
+      minmax(220px, 1.6fr) minmax(90px, 0.65fr) minmax(100px, 0.75fr)
+      minmax(110px, 0.8fr) minmax(175px, 1.2fr);
+    min-width: 860px;
   }
 
   .tenant-table .tenant-row {
-    align-items: flex-start;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    min-width: 0;
-    padding: 12px;
-  }
-
-  .tenant-table .tenant-info,
-  .tenant-table .tenant-actions {
-    flex: 1 1 100%;
-  }
-
-  .tenant-table .tenant-actions {
-    justify-content: flex-start;
+    grid-template-columns:
+      minmax(190px, 1.7fr) minmax(120px, 1fr) minmax(120px, 1fr)
+      minmax(115px, 1fr) minmax(135px, auto);
+    min-width: 760px;
   }
 
   .review-table .review-card {
-    align-items: flex-start;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px 12px;
-    min-width: 0;
-    padding: 12px;
+    grid-template-columns:
+      minmax(170px, 1fr) minmax(250px, 1.5fr) minmax(120px, 0.8fr)
+      minmax(120px, 0.7fr);
+    min-width: 720px;
   }
 
-  .review-table .review-card > :first-child,
-  .review-table .review-card > p {
-    flex: 1 1 100%;
+  .room-table .room-rent,
+  .ledger-table .ledger-item > :nth-child(3) {
+    text-align: left;
   }
 
-  .review-table .review-actions {
-    margin-left: auto;
+  .room-table .room-rent .room-meta {
+    display: block;
   }
 }
 
