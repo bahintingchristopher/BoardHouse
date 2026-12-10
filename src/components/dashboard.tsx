@@ -7,6 +7,7 @@ import {
   DoorOpen,
   Droplets,
   Gauge,
+  Pencil,
   Plus,
   Users,
   Wallet,
@@ -19,6 +20,7 @@ import {
   createRentCharge,
   createRoom,
   createTenant,
+  deleteArchivedTenant,
   moveOutTenant,
   recordPayment,
   resolveMeterReview,
@@ -111,22 +113,30 @@ function statusLabel(status: Charge["status"]) {
   }[status];
 }
 
+function tenantRentAmount(
+  tenant: DashboardData["tenants"][number],
+  rooms: DashboardData["rooms"],
+) {
+  const rent = rooms.find((room) => room.id === tenant.roomId)?.monthlyRent;
+  return rent === undefined ? "—" : formatMoney(rent);
+}
+
 function ChargeItem({ charge, today }: { charge: Charge; today: string }) {
   const isUtility = charge.type === "water" || charge.type === "electric";
   const unit = charge.type === "water" ? "m³" : "kWh";
   return (
-    <div className="ledger-item" data-record-key={charge.id}>
-      <div>
+    <div className="ledger-item" data-record-key={charge.id} role="row">
+      <div role="cell">
         <div className="ledger-title">{charge.description}</div>
         <div className="ledger-subtitle">
           {charge.tenantName} · {charge.roomName}
         </div>
       </div>
-      <div>
+      <div role="cell">
         <div className="ledger-title">{charge.period}</div>
         <div className="ledger-subtitle">Due {charge.dueDate}</div>
       </div>
-      <div>
+      <div role="cell">
         <span className={`status-pill ${charge.status}`}>
           {statusLabel(charge.status)}
         </span>
@@ -134,14 +144,21 @@ function ChargeItem({ charge, today }: { charge: Charge; today: string }) {
           {charge.paid > 0 ? `${formatMoney(charge.paid)} paid` : ""}
         </div>
       </div>
-      <div className="ledger-amount">
+      <div className="ledger-amount" role="cell">
         {charge.status === "needs_review"
           ? "—"
           : formatMoney(charge.amount)}
       </div>
-      <div className="ledger-actions">
+      <div className="ledger-actions" role="cell">
         <details className="details-form">
-          <summary>Edit charge</summary>
+          <summary
+            aria-label="Edit charge"
+            className="icon-summary"
+            title="Edit charge"
+          >
+            <Pencil size={15} />
+            <span className="sr-only">Edit charge</span>
+          </summary>
           <ActionForm action={updateCharge} className="form-grid three">
             <input type="hidden" name="chargeId" value={charge.id} />
             <div className="field">
@@ -244,7 +261,10 @@ function ChargeItem({ charge, today }: { charge: Charge; today: string }) {
         {charge.payments.map((payment) => (
           <details className="details-form" key={payment.id}>
             <summary>
-              Edit payment · {formatMoney(payment.amount)} · {payment.paidAt}
+              <Pencil size={13} />
+              <span>
+                Edit payment · {formatMoney(payment.amount)} · {payment.paidAt}
+              </span>
             </summary>
             <ActionForm action={updatePayment} className="mini-form">
               <input type="hidden" name="paymentId" value={payment.id} />
@@ -335,15 +355,19 @@ function MeterReview({ charge }: { charge: Charge }) {
 
   const unit = charge.type === "water" ? "m³" : "kWh";
   return (
-    <div className="review-card" data-record-key={charge.id}>
-      <span className="status-pill needs_review">Needs review</span>
-      <h3>{charge.description}</h3>
-      <p>
-        {charge.tenantName} · {charge.roomName}. The meter reading is lower
-        than the previous reading. Confirm whether it reset or correct the
-        values below.
+    <div className="review-card" data-record-key={charge.id} role="row">
+      <div role="cell">
+        <div className="ledger-title">{charge.description}</div>
+        <div className="ledger-subtitle">
+          {charge.tenantName} · {charge.roomName}
+        </div>
+      </div>
+      <p role="cell">
+        The meter reading is lower than the previous reading. Confirm whether
+        it reset or correct the values below.
       </p>
-      <details>
+      <span className="status-pill needs_review" role="cell">Needs review</span>
+      <details className="review-actions" role="cell">
         <summary className="panel-link">Review readings</summary>
         <ActionForm action={resolveMeterReview} className="form-grid three">
           <input type="hidden" name="chargeId" value={charge.id} />
@@ -616,19 +640,25 @@ export function Dashboard({
               {data.rooms.length === 0 ? (
                 <div className="empty-state">No rooms added yet.</div>
               ) : (
-                <div className="room-list">
+                <div className="data-table room-table" role="table" aria-label="Rooms">
+                  <div className="data-table-head room-row" role="row">
+                    <span role="columnheader">Room</span>
+                    <span role="columnheader">Tenant</span>
+                    <span role="columnheader">Monthly rent</span>
+                    <span role="columnheader">Actions</span>
+                  </div>
+                  <div className="room-list" role="rowgroup">
                   {data.rooms.map((room) => (
                     <SearchableRecord
                       key={room.id}
                       text={searchText("Room", room.id)}
                     >
                       <div className="room-card" data-record-key={room.id}>
-                      <div className="room-row">
-                        <div>
+                      <div className="room-row" role="row">
+                        <div role="cell">
                           <div className="room-name">{room.name}</div>
-                          <div className="room-meta">Monthly rent</div>
                         </div>
-                        <div className="room-tenant">
+                        <div className="room-tenant" role="cell">
                           {room.tenant ? (
                             <>
                               <span className="mini-avatar">
@@ -647,7 +677,7 @@ export function Dashboard({
                             </span>
                           )}
                         </div>
-                        <div className="room-rent">
+                        <div className="room-rent" role="cell">
                           <div className="room-name">
                             {formatMoney(room.monthlyRent)}
                           </div>
@@ -659,10 +689,16 @@ export function Dashboard({
                             </span>
                           </div>
                         </div>
-                      </div>
-                      <details className="details-form room-edit">
-                        <summary>Edit room details</summary>
-                        <ActionForm action={updateRoom} className="form-grid two">
+                        <details className="room-edit" role="cell">
+                          <summary
+                            aria-label={`Edit ${room.name}`}
+                            className="icon-summary"
+                            title={`Edit ${room.name}`}
+                          >
+                            <Pencil size={15} />
+                            <span className="sr-only">Edit room details</span>
+                          </summary>
+                          <ActionForm action={updateRoom} className="form-grid two">
                           <input
                             type="hidden"
                             name="roomId"
@@ -698,11 +734,13 @@ export function Dashboard({
                               Save room
                             </button>
                           </div>
-                        </ActionForm>
-                      </details>
+                          </ActionForm>
+                        </details>
+                      </div>
                       </div>
                     </SearchableRecord>
                   ))}
+                  </div>
                 </div>
               )}
               <details className="details-form">
@@ -814,7 +852,15 @@ export function Dashboard({
                 {data.tenants.length === 0 ? (
                   <div className="empty-state">No tenant records yet.</div>
                 ) : (
-                  <div className="tenant-list">
+                  <div className="data-table tenant-table" role="table" aria-label="Active tenants">
+                    <div className="data-table-head tenant-row" role="row">
+                      <span role="columnheader">Tenant</span>
+                      <span role="columnheader">Room #</span>
+                      <span role="columnheader">Move-in date</span>
+                      <span role="columnheader">Rental amount</span>
+                      <span role="columnheader">Actions</span>
+                    </div>
+                    <div className="tenant-list" role="rowgroup">
                     {data.tenants.map((tenant) => (
                       <SearchableRecord
                         key={tenant.id}
@@ -823,8 +869,9 @@ export function Dashboard({
                         <div
                           className="tenant-row"
                           data-record-key={tenant.id}
+                          role="row"
                         >
-                        <div className="tenant-info">
+                        <div className="tenant-info" role="cell">
                           <span className="mini-avatar">
                             {initials(tenant.name)}
                           </span>
@@ -838,14 +885,29 @@ export function Dashboard({
                             </div>
                           </div>
                         </div>
-                        <div className="flex items-center gap-2">
+                        <div role="cell">
                           <span
                             className={`status-pill ${tenant.roomId ? "occupied" : "available"}`}
                           >
                             {tenant.roomName ?? "Unassigned"}
                           </span>
-                          <details>
-                            <summary className="quiet-button">Edit details</summary>
+                        </div>
+                        <div className="tenant-date" role="cell">
+                          {tenant.moveInDate}
+                        </div>
+                        <div className="tenant-rent" role="cell">
+                          {tenantRentAmount(tenant, data.rooms)}
+                        </div>
+                        <div className="tenant-actions" role="cell">
+                          <details className="tenant-edit">
+                            <summary
+                              aria-label={`Edit ${tenant.name}`}
+                              className="icon-summary"
+                              title={`Edit ${tenant.name}`}
+                            >
+                              <Pencil size={15} />
+                              <span className="sr-only">Edit details</span>
+                            </summary>
                             <ActionForm action={updateTenant} className="form-grid two">
                               <input
                                 type="hidden"
@@ -984,6 +1046,7 @@ export function Dashboard({
                         </div>
                       </SearchableRecord>
                     ))}
+                    </div>
                   </div>
                 )}
               </div>
@@ -1073,7 +1136,15 @@ export function Dashboard({
                     </p>
                   </div>
                 </div>
-                <div className="tenant-list">
+                <div className="data-table tenant-table" role="table" aria-label="Archived tenants">
+                  <div className="data-table-head tenant-row" role="row">
+                    <span role="columnheader">Tenant</span>
+                    <span role="columnheader">Room #</span>
+                    <span role="columnheader">Move-in date</span>
+                    <span role="columnheader">Rental amount</span>
+                    <span role="columnheader">Actions</span>
+                  </div>
+                  <div className="tenant-list" role="rowgroup">
                   {data.archivedTenants.map((tenant) => (
                     <SearchableRecord
                       key={tenant.id}
@@ -1082,8 +1153,9 @@ export function Dashboard({
                       <div
                         className="tenant-row"
                         data-record-key={tenant.id}
+                        role="row"
                       >
-                      <div className="tenant-info">
+                      <div className="tenant-info" role="cell">
                         <span className="mini-avatar">
                           {initials(tenant.name)}
                         </span>
@@ -1095,19 +1167,56 @@ export function Dashboard({
                           </div>
                         </div>
                       </div>
-                      <ActionForm action={restoreTenant}>
-                        <input
-                          type="hidden"
-                          name="tenantId"
-                          value={tenant.id}
-                        />
-                        <button className="button secondary small" type="submit">
-                          Restore
-                        </button>
-                      </ActionForm>
+                      <div role="cell">
+                        <span className="status-pill available">
+                          {tenant.roomName ?? "Unassigned"}
+                        </span>
+                      </div>
+                      <div className="tenant-date" role="cell">
+                        {tenant.moveInDate}
+                      </div>
+                      <div className="tenant-rent" role="cell">
+                        {tenantRentAmount(tenant, data.rooms)}
+                      </div>
+                      <div className="tenant-actions" role="cell">
+                        <ActionForm action={restoreTenant}>
+                          <input
+                            type="hidden"
+                            name="tenantId"
+                            value={tenant.id}
+                          />
+                          <button
+                            className="button secondary small"
+                            type="submit"
+                          >
+                            Restore
+                          </button>
+                        </ActionForm>
+                        <details className="delete-confirmation">
+                          <summary className="danger-action">Delete</summary>
+                          <p>
+                            This permanently deletes the tenant and all
+                            associated charges and payments.
+                          </p>
+                          <ActionForm action={deleteArchivedTenant}>
+                            <input
+                              type="hidden"
+                              name="tenantId"
+                              value={tenant.id}
+                            />
+                            <button
+                              className="button danger small"
+                              type="submit"
+                            >
+                              Permanently delete
+                            </button>
+                          </ActionForm>
+                        </details>
+                      </div>
                       </div>
                     </SearchableRecord>
                   ))}
+                  </div>
                 </div>
               </div>
             )}
@@ -1162,7 +1271,15 @@ export function Dashboard({
                     value will appear here.
                   </div>
                 ) : (
-                  pendingReviews.map((charge) => (
+                  <div className="data-table review-table" role="table" aria-label="Meter readings to review">
+                    <div className="data-table-head review-card" role="row">
+                      <span role="columnheader">Charge</span>
+                      <span role="columnheader">Review details</span>
+                      <span role="columnheader">Status</span>
+                      <span role="columnheader">Actions</span>
+                    </div>
+                    <div className="review-list" role="rowgroup">
+                    {pendingReviews.map((charge) => (
                     <SearchableRecord
                       key={charge.id}
                       text={searchText("Charge", charge.id)}
@@ -1170,6 +1287,9 @@ export function Dashboard({
                       <MeterReview charge={charge} />
                     </SearchableRecord>
                   ))
+                    }
+                    </div>
+                  </div>
                 )}
               </div>
             </div>
@@ -1197,7 +1317,15 @@ export function Dashboard({
                   start tracking the ledger.
                 </div>
               ) : (
-                <div className="ledger-list">
+                <div className="data-table ledger-table" role="table" aria-label="Charges">
+                  <div className="data-table-head ledger-item" role="row">
+                    <span role="columnheader">Charge</span>
+                    <span role="columnheader">Period</span>
+                    <span role="columnheader">Status</span>
+                    <span role="columnheader">Amount</span>
+                    <span role="columnheader">Actions</span>
+                  </div>
+                  <div className="ledger-list" role="rowgroup">
                   {data.charges.map((charge) => (
                     <SearchableRecord
                       key={charge.id}
@@ -1208,6 +1336,7 @@ export function Dashboard({
                       <ChargeItem charge={charge} today={dateToday} />
                     </SearchableRecord>
                   ))}
+                  </div>
                 </div>
               )}
               <details className="details-form">

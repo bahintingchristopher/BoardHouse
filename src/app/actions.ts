@@ -254,6 +254,27 @@ async function restoreTenantAction(formData: FormData) {
   revalidateDashboard();
 }
 
+async function deleteArchivedTenantAction(formData: FormData) {
+  const values = z
+    .object({ tenantId: z.uuid() })
+    .safeParse(formValues(formData));
+  if (!values.success) {
+    throw new FormActionError("The tenant could not be identified.");
+  }
+
+  const db = getDatabase();
+  const [tenant] = await db
+    .delete(tenants)
+    .where(
+      and(eq(tenants.id, values.data.tenantId), isNotNull(tenants.archivedAt)),
+    )
+    .returning({ id: tenants.id });
+  if (!tenant) {
+    throw new FormActionError("The archived tenant could not be found.");
+  }
+  revalidateDashboard();
+}
+
 async function moveOutTenantAction(formData: FormData) {
   const values = z
     .object({ tenantId: z.uuid() })
@@ -813,6 +834,17 @@ export async function restoreTenant(
 ): Promise<ActionResult> {
   await requireAdmin();
   return runFormAction(() => restoreTenantAction(formData), "Tenant restored.");
+}
+
+export async function deleteArchivedTenant(
+  _previousState: ActionState,
+  formData: FormData,
+): Promise<ActionResult> {
+  await requireAdmin();
+  return runFormAction(
+    () => deleteArchivedTenantAction(formData),
+    "Tenant and billing history permanently deleted.",
+  );
 }
 
 export async function moveOutTenant(
