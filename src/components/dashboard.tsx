@@ -528,19 +528,19 @@ export function Dashboard({
     <RecordSearchProvider>
     <div className="app-layout">
       <aside className="sidebar">
-        <Link className="brand" href="/">
-          <span className="brand-mark">S</span>
-          <span className="brand-name">
-            BOARDINGHOUSE
-            <span className="brand-subtitle">Property manager</span>
-          </span>
-        </Link>
         <details className="mobile-nav">
           <summary
             aria-label="Toggle workspace navigation"
-            className="mobile-menu-button"
+            className="mobile-menu-header"
           >
-            <Menu size={21} />
+            <span className="brand-mark">S</span>
+            <span className="brand-name">
+              BOARDINGHOUSE
+              <span className="brand-subtitle">Property manager</span>
+            </span>
+            <span className="mobile-menu-button" aria-hidden="true">
+              <Menu size={21} />
+            </span>
           </summary>
           <div className="mobile-nav-panel">
             <p className="nav-label">Workspace</p>
@@ -560,6 +560,13 @@ export function Dashboard({
             </nav>
           </div>
         </details>
+        <Link className="brand desktop-brand" href="/">
+          <span className="brand-mark">S</span>
+          <span className="brand-name">
+            BOARDINGHOUSE
+            <span className="brand-subtitle">Property manager</span>
+          </span>
+        </Link>
         <p className="nav-label">Workspace</p>
         <nav className="nav-list desktop-nav" aria-label="Main navigation">
           {navigationItems.map(({ page: navPage, href, label, Icon }) => (
