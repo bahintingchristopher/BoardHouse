@@ -1604,7 +1604,11 @@ h3 {
 }
 
 .room-table .data-table-head > :nth-child(3) {
-  text-align: right;
+  text-align: left;
+}
+
+.room-rent {
+  text-align: left;
 }
 
 .room-edit {
