@@ -17,11 +17,13 @@ import type { ActionResult } from "@/lib/action-state";
 type ActionFormProps = Omit<FormHTMLAttributes<HTMLFormElement>, "action"> & {
   action: DashboardFormAction;
   children: ReactNode;
+  onSuccess?: () => void;
 };
 
 export function ActionForm({
   action,
   children,
+  onSuccess,
   ...formProps
 }: ActionFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
@@ -29,6 +31,7 @@ export function ActionForm({
     async (previousState: ActionState, formData: FormData) => {
       const result = await action(previousState, formData);
       if (result.status === "success") {
+        onSuccess?.();
         const submittedForm = formRef.current;
         const details = submittedForm?.closest("details");
         const record = submittedForm?.closest<HTMLElement>(

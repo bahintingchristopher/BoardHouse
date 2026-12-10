@@ -16,19 +16,16 @@ import {
 import Link from "next/link";
 import {
   archiveTenant,
-  assignTenantRoom,
   createRentCharge,
   createRoom,
   createTenant,
   deleteArchivedTenant,
-  moveOutTenant,
   recordPayment,
   resolveMeterReview,
   restoreTenant,
   updateCharge,
   updatePayment,
   updateRoom,
-  updateTenant,
 } from "@/app/actions";
 import {
   ActionFeedbackNotice,
@@ -43,6 +40,7 @@ import {
   type SearchRecord,
 } from "@/components/record-search";
 import { UtilityForm } from "@/components/utility-form";
+import { TenantEditDialog } from "@/components/tenant-edit-dialog";
 import { getDashboardData } from "@/lib/dashboard-data";
 
 type DashboardData = Awaited<ReturnType<typeof getDashboardData>>;
@@ -899,133 +897,11 @@ export function Dashboard({
                           {tenantRentAmount(tenant, data.rooms)}
                         </div>
                         <div className="tenant-actions" role="cell">
-                          <details className="tenant-edit">
-                            <summary
-                              aria-label={`Edit ${tenant.name}`}
-                              className="icon-summary"
-                              title={`Edit ${tenant.name}`}
-                            >
-                              <Pencil size={15} />
-                              <span className="sr-only">Edit details</span>
-                            </summary>
-                            <ActionForm action={updateTenant} className="form-grid two">
-                              <input
-                                type="hidden"
-                                name="tenantId"
-                                value={tenant.id}
-                              />
-                              <div className="field">
-                                <label htmlFor={`tenant-name-${tenant.id}`}>
-                                  Full name
-                                </label>
-                                <input
-                                  id={`tenant-name-${tenant.id}`}
-                                  name="name"
-                                  defaultValue={tenant.name}
-                                  required
-                                />
-                              </div>
-                              <div className="field">
-                                <label htmlFor={`tenant-phone-${tenant.id}`}>
-                                  Phone
-                                </label>
-                                <input
-                                  id={`tenant-phone-${tenant.id}`}
-                                  name="phone"
-                                  type="tel"
-                                  defaultValue={tenant.phone}
-                                  required
-                                />
-                              </div>
-                              <div className="field">
-                                <label htmlFor={`tenant-email-${tenant.id}`}>
-                                  Email
-                                </label>
-                                <input
-                                  id={`tenant-email-${tenant.id}`}
-                                  name="email"
-                                  type="email"
-                                  defaultValue={tenant.email ?? ""}
-                                />
-                              </div>
-                              <div className="field">
-                                <label htmlFor={`tenant-move-in-${tenant.id}`}>
-                                  Move-in date
-                                </label>
-                                <input
-                                  id={`tenant-move-in-${tenant.id}`}
-                                  name="moveInDate"
-                                  type="date"
-                                  defaultValue={tenant.moveInDate}
-                                  required
-                                />
-                              </div>
-                              <button className="button small" type="submit">
-                                Save details
-                              </button>
-                            </ActionForm>
-                          </details>
-                          <details>
-                            <summary className="quiet-button">
-                              {tenant.roomId ? "Change room" : "Assign room"}
-                            </summary>
-                            <ActionForm action={assignTenantRoom}>
-                              <input
-                                type="hidden"
-                                name="tenantId"
-                                value={tenant.id}
-                              />
-                              <div className="field">
-                                <label htmlFor={`tenant-room-${tenant.id}`}>
-                                  Room
-                                </label>
-                                <select
-                                  id={`tenant-room-${tenant.id}`}
-                                  name="roomId"
-                                  defaultValue={tenant.roomId ?? ""}
-                                  required
-                                >
-                                  <option value="" disabled>
-                                    Select a room
-                                  </option>
-                                  {data.rooms
-                                    .filter(
-                                      (room) =>
-                                        !room.tenant ||
-                                        room.id === tenant.roomId,
-                                    )
-                                    .map((room) => (
-                                      <option key={room.id} value={room.id}>
-                                        {room.name} ·{" "}
-                                        {formatMoney(room.monthlyRent)}/mo
-                                      </option>
-                                    ))}
-                                </select>
-                              </div>
-                              <button
-                                className="quiet-button"
-                                type="submit"
-                              >
-                                {tenant.roomId ? "Save room" : "Assign"}
-                              </button>
-                            </ActionForm>
-                            {tenant.roomId && (
-                              <ActionForm action={moveOutTenant}>
-                                <input
-                                  type="hidden"
-                                  name="tenantId"
-                                  value={tenant.id}
-                                />
-                                <button
-                                  className="quiet-button"
-                                  type="submit"
-                                >
-                                  Move out
-                                </button>
-                              </ActionForm>
-                            )}
-                          </details>
-                          <details>
+                          <TenantEditDialog
+                            tenant={tenant}
+                            rooms={data.rooms}
+                          />
+                          <details className="tenant-archive">
                             <summary className="quiet-button">Archive</summary>
                             <p className="ledger-subtitle">
                               Removes them from active tenants but preserves

@@ -185,13 +185,42 @@ async function updateTenantAction(formData: FormData) {
       phone: z.string().trim().min(3).max(40),
       email: z.union([z.literal(""), z.email()]).optional(),
       moveInDate: z.iso.date(),
+      roomId: z.union([z.literal(""), z.uuid()]).optional(),
     })
     .safeParse(formValues(formData));
   if (!values.success) {
-    throw new FormActionError("Check the tenant details and try again.");
+    throw new FormActionError(
+      "Check the tenant details and select an available room.",
+    );
   }
 
   const db = getDatabase();
+  const roomId =
+    values.data.roomId === undefined
+      ? undefined
+      : values.data.roomId || null;
+  if (roomId) {
+    const [room] = await db
+      .select({ id: rooms.id })
+      .from(rooms)
+      .where(eq(rooms.id, roomId))
+      .limit(1);
+    if (!room) {
+      throw new FormActionError("The selected room could not be found.");
+    }
+
+    const [existingTenant] = await db
+      .select({ id: tenants.id })
+      .from(tenants)
+      .where(
+        and(eq(tenants.roomId, roomId), isNull(tenants.archivedAt)),
+      )
+      .limit(1);
+    if (existingTenant && existingTenant.id !== values.data.tenantId) {
+      throw new FormActionError("That room is already occupied.");
+    }
+  }
+
   const [tenant] = await db
     .update(tenants)
     .set({
@@ -199,6 +228,7 @@ async function updateTenantAction(formData: FormData) {
       phone: values.data.phone,
       email: values.data.email || null,
       moveInDate: values.data.moveInDate,
+      ...(roomId === undefined ? {} : { roomId }),
     })
     .where(
       and(eq(tenants.id, values.data.tenantId), isNull(tenants.archivedAt)),
@@ -814,7 +844,10 @@ export async function updateTenant(
   formData: FormData,
 ): Promise<ActionResult> {
   await requireAdmin();
-  return runFormAction(() => updateTenantAction(formData), "Tenant details updated.");
+  return runFormAction(
+    () => updateTenantAction(formData),
+    "Tenant details and room assignment updated.",
+  );
 }
 
 export async function archiveTenant(
