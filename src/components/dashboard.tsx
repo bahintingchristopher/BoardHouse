@@ -536,8 +536,8 @@ export function Dashboard({
           >
             <span className="brand-mark">S</span>
             <span className="brand-name">
-              BOARDINGHOUSE
-              <span className="brand-subtitle">Property manager</span>
+              POQUIZ
+              <span className="brand-subtitle">Rooms for Rent</span>
             </span>
             <span className="mobile-menu-button" aria-hidden="true">
               <Menu size={21} />
