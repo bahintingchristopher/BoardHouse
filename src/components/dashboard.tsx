@@ -264,7 +264,7 @@ function ChargeItem({ charge, today }: { charge: Charge; today: string }) {
             <summary>
               <Pencil size={13} />
               <span>
-                Edit payment · {formatMoney(payment.amount)} · {payment.paidAt}
+                {formatMoney(payment.amount)} · {payment.paidAt}
               </span>
             </summary>
             <ActionForm action={updatePayment} className="mini-form">
