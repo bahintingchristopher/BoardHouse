@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { updateCharge } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
+import { formatDueDate } from "@/lib/billing";
 import type { getDashboardData } from "@/lib/dashboard-data";
 
 type DashboardData = Awaited<ReturnType<typeof getDashboardData>>;
@@ -395,7 +396,7 @@ function UtilityPrintBill({
         </div>
         <div>
           <span>Due date</span>
-          <strong>{charge.dueDate}</strong>
+          <strong>{formatDueDate(charge.dueDate)}</strong>
         </div>
       </div>
 

@@ -43,6 +43,7 @@ import {
 import { UtilityForm } from "@/components/utility-form";
 import { UtilityTransactions } from "@/components/utility-transactions";
 import { TenantEditDialog } from "@/components/tenant-edit-dialog";
+import { formatDueDate } from "@/lib/billing";
 import { getDashboardData } from "@/lib/dashboard-data";
 
 type DashboardData = Awaited<ReturnType<typeof getDashboardData>>;
@@ -134,7 +135,7 @@ function ChargeItem({ charge, today }: { charge: Charge; today: string }) {
       </div>
       <div role="cell">
         <div className="ledger-title">{charge.period}</div>
-        <div className="ledger-subtitle">Due {charge.dueDate}</div>
+        <div className="ledger-subtitle">Due {formatDueDate(charge.dueDate)}</div>
       </div>
       <div role="cell">
         <span className={`status-pill ${charge.status}`}>
