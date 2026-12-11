@@ -562,10 +562,10 @@ export function Dashboard({
           </div>
         </details>
         <Link className="brand desktop-brand" href="/">
-          <span className="brand-mark">S</span>
+          <span className="brand-mark">p</span>
           <span className="brand-name">
-            BOARDINGHOUSE
-            <span className="brand-subtitle">Property manager</span>
+            POQUIZ
+            <span className="brand-subtitle">Rooms for Rent</span>
           </span>
         </Link>
         <p className="nav-label">Workspace</p>
