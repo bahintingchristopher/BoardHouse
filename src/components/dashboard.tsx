@@ -534,7 +534,7 @@ export function Dashboard({
             aria-label="Toggle workspace navigation"
             className="mobile-menu-header"
           >
-            <span className="brand-mark">S</span>
+            <span className="brand-mark">P</span>
             <span className="brand-name">
               POQUIZ
               <span className="brand-subtitle">Rooms for Rent</span>
