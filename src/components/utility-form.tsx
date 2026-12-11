@@ -3,7 +3,11 @@
 import { useState } from "react";
 import { createUtilityCharge } from "@/app/actions";
 import { ActionForm } from "@/components/action-form";
-import { calculateMeterCharge, type Utility } from "@/lib/billing";
+import {
+  calculateMeterCharge,
+  getPreviousBillingPeriod,
+  type Utility,
+} from "@/lib/billing";
 
 type UtilityRoom = {
   id: string;
@@ -17,7 +21,7 @@ type LatestReading = {
 };
 
 function monthValue() {
-  return new Date().toISOString().slice(0, 7);
+  return getPreviousBillingPeriod();
 }
 
 export function UtilityForm({

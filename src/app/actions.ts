@@ -4,7 +4,7 @@ import { and, eq, isNotNull, isNull, ne, sum } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { requireAdmin } from "@/lib/auth";
-import { calculateMeterCharge } from "@/lib/billing";
+import { calculateMeterCharge, getDueDateAfterEncoding } from "@/lib/billing";
 import { getDatabase } from "@/lib/db";
 import type { ActionResult, ActionState } from "@/lib/action-state";
 import { charges, payments, rooms, tenants } from "@/lib/schema";
@@ -53,11 +53,6 @@ const periodSchema = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])$/);
 
 function formValues(formData: FormData) {
   return Object.fromEntries(formData.entries());
-}
-
-function getDueDate(period: string) {
-  const [year, month] = period.split("-").map(Number);
-  return new Date(Date.UTC(year, month, 10)).toISOString().slice(0, 10);
 }
 
 function validateChargeAmount(amount: number) {
@@ -528,7 +523,7 @@ async function createUtilityChargeAction(formData: FormData) {
       calculation.status === "posted"
         ? calculation.amount.toFixed(2)
         : null,
-    dueDate: getDueDate(values.data.period),
+    dueDate: getDueDateAfterEncoding(),
     status: calculation.status,
     previousReading: values.data.previousReading.toFixed(3),
     currentReading: values.data.currentReading.toFixed(3),
